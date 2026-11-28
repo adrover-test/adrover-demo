@@ -3,11 +3,9 @@ import { useEffect, useRef, useState } from "react";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 export function VideoPreview({
-  onContinue,
   onVideoChange,
   disabled = false,
 }: {
-  onContinue?: (file: File, details: string) => void;
   onVideoChange?: (file: File | null, durationSeconds?: number) => void;
   disabled?: boolean;
 }) {
@@ -103,22 +101,6 @@ export function VideoPreview({
             </div>
           )}
         </div>
-        {file && details && !error && onContinue && (
-          <div className="video-next-step">
-            <button
-              className="button"
-              type="button"
-              onClick={() => onContinue(file, details)}
-              aria-describedby="video-next-guidance"
-            >
-              Move forward with ad
-            </button>
-            <p id="video-next-guidance" className="fine">
-              Continue to advertiser registration. Your video stays in this
-              browser tab and will appear in the registration preview.
-            </p>
-          </div>
-        )}
       </div>
       <div className="video-preview-panel">
         <div className="video-preview-heading">

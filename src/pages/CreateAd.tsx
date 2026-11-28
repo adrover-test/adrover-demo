@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { PortalSidebar } from "../components/PortalSidebar";
 import { VideoPreview } from "../components/VideoPreview";
-import { requestDownload } from "../lib/download";
 import {
   createAdvertisement,
+  saveRegistrationDraft,
   uploadAdvertisementVideo,
   uploadAdvertisementImage,
 } from "../lib/advertisementApi";
-import { getDemoEmail } from "../lib/portal";
+import { payForCampaign } from "../lib/campaignPaymentApi";
+import { getDashboardDraftUrl, getDemoEmail, getSavedProfile } from "../lib/portal";
 
 type PendingCampaign = {
   id: string;
@@ -24,12 +25,67 @@ type AdDetails = {
   name: string;
 };
 
+type CampaignPlan = {
+  assignedCabs: string;
+  playsPerDay: string;
+  durationDays: string;
+};
+
+type ReviewDetails = {
+  name: string;
+  brand: string;
+  description: string;
+  targetArea: string;
+};
+
 const initialDetails: AdDetails = {
   name: "",
 };
 
+const initialPlan: CampaignPlan = {
+  assignedCabs: "10",
+  playsPerDay: "1000",
+  durationDays: "7",
+};
+
+const initialReviewDetails: ReviewDetails = {
+  name: "",
+  brand: "",
+  description: "",
+  targetArea: "",
+};
+
+const playRate = 0.3;
+const numberFormat = new Intl.NumberFormat("en-IN");
+const moneyFormat = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0,
+});
+
+function getCreateAdDefaults() {
+  try {
+    const profile = getSavedProfile();
+    return {
+      brand: profile?.businessName ?? "",
+      targetArea: profile?.area ?? "",
+    };
+  } catch {
+    return { brand: "", targetArea: "" };
+  }
+}
+
+function getCreateAdSavedProfile() {
+  try {
+    return getSavedProfile();
+  } catch {
+    return null;
+  }
+}
+
 export function CreateAd() {
   const [details, setDetails] = useState(initialDetails);
+  const [plan, setPlan] = useState(initialPlan);
   const [banner, setBanner] = useState<File | null>(null);
   const [bannerError, setBannerError] = useState("");
   const [bannerUrl, setBannerUrl] = useState("");
@@ -42,7 +98,24 @@ export function CreateAd() {
   const [storageError, setStorageError] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [reviewStartDate, setReviewStartDate] = useState("");
+  const [reviewConsent, setReviewConsent] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewDetails, setReviewDetails] = useState(initialReviewDetails);
+  const [routeHash, setRouteHash] = useState(
+    typeof window === "undefined" ? "" : window.location.hash.toLowerCase(),
+  );
   const pendingKey = `adrover-pending-video:${getDemoEmail()}`;
+  const defaults = getCreateAdDefaults();
+  const savedProfile = getCreateAdSavedProfile();
+  const assignedCabs = Number.parseInt(plan.assignedCabs, 10);
+  const playsPerDay = Number.parseInt(plan.playsPerDay, 10);
+  const durationDays = Number.parseInt(plan.durationDays, 10);
+  const estimatedPlays =
+    Number.isFinite(playsPerDay) && Number.isFinite(durationDays)
+      ? playsPerDay * durationDays
+      : 0;
+  const estimatedAmount = estimatedPlays * playRate;
 
   useEffect(() => {
     try {
@@ -116,6 +189,13 @@ export function CreateAd() {
     return () => URL.revokeObjectURL(url);
   }, [banner]);
 
+  useEffect(() => {
+    const syncHash = () => setRouteHash(window.location.hash.toLowerCase());
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+
   function selectBanner(file?: File) {
     setBannerError("");
     if (!file) return;
@@ -142,37 +222,45 @@ export function CreateAd() {
       );
       return;
     }
+    if (!pendingCampaign?.bannerName && !banner) {
+      setError("Choose a banner image before submitting the campaign.");
+      return;
+    }
 
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
     const brand = String(data.get("brand") ?? "").trim();
     const description = String(data.get("description") ?? "").trim();
     const targetArea = String(data.get("targetArea") ?? "").trim();
-    const startDate = String(data.get("startDate") ?? "");
-    const endDate = String(data.get("endDate") ?? "");
-    const targetPlays = Number(data.get("targetPlays"));
-    const assignedCabs = Number(data.get("assignedCabs"));
-    const approvalAmount = Number(data.get("approvalAmount"));
+    const targetPlays = estimatedPlays;
+    const approvalAmount = Number(estimatedAmount.toFixed(2));
+
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + Math.max(durationDays, 1) - 1);
 
     if (!pendingCampaign && (!name || !brand || !description || !targetArea)) {
       setError("Enter a name, brand, description and target area.");
       return;
     }
-    if (!pendingCampaign && (!startDate || !endDate || endDate <= startDate)) {
-      setError("Choose an end date later than the campaign start date.");
-      return;
-    }
     if (
       !pendingCampaign &&
-      (!Number.isSafeInteger(targetPlays) ||
+      (!Number.isInteger(assignedCabs) ||
+        assignedCabs < 10 ||
+        assignedCabs > 30 ||
+        !Number.isInteger(playsPerDay) ||
+        playsPerDay < 1000 ||
+        !Number.isInteger(durationDays) ||
+        durationDays < 7 ||
+        !Number.isSafeInteger(targetPlays) ||
         targetPlays < 1 ||
-        !Number.isInteger(assignedCabs) ||
-        assignedCabs < 1 ||
-        assignedCabs > 2147483647 ||
         !Number.isFinite(approvalAmount) ||
         approvalAmount <= 0)
     ) {
-      setError("Enter valid positive values for plays, cabs and budget.");
+      setError(
+        "Enter a valid campaign plan: 10–30 cabs, minimum 1,000 plays/day and at least 7 days.",
+      );
       return;
     }
     if (
@@ -220,8 +308,8 @@ export function CreateAd() {
           description,
           targetArea,
           videoDurationSeconds: videoDuration,
-          startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-          endDate: new Date(`${endDate}T00:00:00`).toISOString(),
+          startDate: start.toISOString(),
+          endDate: end.toISOString(),
           targetPlays,
           assignedCabs,
           approvalAmount,
@@ -283,24 +371,235 @@ export function CreateAd() {
     }
   }
 
-  function downloadBrief() {
-    if (!details.name.trim()) {
-      setError("Enter an advertisement name before downloading the brief.");
+  const isReviewRoute = routeHash === "#review";
+  const reviewAdvertiser =
+    reviewDetails.brand ||
+    [savedProfile?.accountName, savedProfile?.businessName]
+      .filter(Boolean)
+      .join(" · ");
+  const reviewContact =
+    [savedProfile?.email, savedProfile?.phone].filter(Boolean).join(" · ") ||
+    reviewDetails.targetArea;
+  const reviewPlanSummary = `${numberFormat.format(playsPerDay || 0)} plays per day × ${numberFormat.format(durationDays || 0)} days = ${numberFormat.format(estimatedPlays)} estimated 30-second plays; ${moneyFormat.format(estimatedAmount)} at ₹0.30 per play. Requested fleet: ${numberFormat.format(assignedCabs || 0)} cabs. Taxes and final placement details apply at checkout.`;
+
+  function openCreatePage() {
+    window.location.hash = "";
+    setRouteHash("");
+  }
+
+  async function continueToPayment() {
+    if (!reviewStartDate) {
+      setReviewError("Choose a requested campaign start date.");
       return;
     }
+    if (!reviewConsent) {
+      setReviewError("Agree to the campaign plan and payment terms to continue.");
+      return;
+    }
+
+    const draftId = completedCampaignId || pendingCampaign?.id;
+    if (!draftId) {
+      setReviewError(
+        "Create and upload the campaign files first, then continue to payment.",
+      );
+      return;
+    }
+
+    if (!videoFile || !videoDuration) {
+      setReviewError("Choose and preview your video before continuing.");
+      return;
+    }
+
+    if (!banner) {
+      setReviewError("Choose your banner image before continuing.");
+      return;
+    }
+
+    const requestedStartDate = new Date(reviewStartDate);
+    requestedStartDate.setHours(0, 0, 0, 0);
+
+    setBusy(true);
+    try {
+      await saveRegistrationDraft({
+        id: draftId,
+        name: reviewDetails.name || details.name.trim(),
+        brand: reviewDetails.brand,
+        targetArea: reviewDetails.targetArea,
+        videoDurationSeconds: videoDuration,
+        days: plan.durationDays,
+        dailyPlays: plan.playsPerDay,
+        cabs: plan.assignedCabs,
+        startDate: requestedStartDate.toISOString(),
+        step: "payment",
+        consent: reviewConsent,
+      });
+
+      await uploadAdvertisementVideo(draftId, videoFile);
+      await uploadAdvertisementImage(draftId, banner);
+
+      const payment = await payForCampaign(
+        draftId,
+        Number(estimatedAmount.toFixed(2)),
+      );
+
+      setReviewError("");
+      if (payment === "cancelled") {
+        setReviewError(
+          "Checkout closed. Check payment/continue when you are ready.",
+        );
+        return;
+      }
+      window.location.assign(getDashboardDraftUrl(draftId));
+    } catch (failure) {
+      setReviewError(
+        failure instanceof Error
+          ? failure.message
+          : "We could not continue to payment. Please try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function continueToReview() {
+    const form = document.getElementById("ad-details-form") as HTMLFormElement | null;
+    if (!form || !form.reportValidity()) return;
+
+    const data = new FormData(form);
+    const name = String(data.get("name") ?? "").trim();
+    const brand = String(data.get("brand") ?? "").trim();
+    const description = String(data.get("description") ?? "").trim();
+    const targetArea = String(data.get("targetArea") ?? "").trim();
+
+    if (!name) {
+      setError("Enter an advertisement name before continuing.");
+      return;
+    }
+    if (!pendingCampaign?.videoUploaded && (!videoFile || !videoDuration)) {
+      setError("Choose and preview a valid video before continuing.");
+      return;
+    }
+    if (!pendingCampaign?.bannerName && !banner) {
+      setError("Choose a banner image before continuing.");
+      return;
+    }
+    if (bannerError) {
+      setError("Choose a valid banner image before continuing.");
+      return;
+    }
+
+    setReviewDetails({ name, brand, description, targetArea });
     setError("");
-    requestDownload(
-      "Adrover-advertisement-review-brief.txt",
-      [
-        "ADROVER / ADVERTISEMENT REVIEW BRIEF",
-        `Advertisement: ${details.name.trim()}`,
-        `Banner image: ${banner?.name ?? "Not selected"}`,
-        `Video: ${videoFile?.name ?? "Not selected"}`,
-        "",
-        "This is a local review brief; downloading it does not submit a campaign.",
-      ].join("\n"),
+    window.location.hash = "review";
+    setRouteHash("#review");
+  }
+
+  if (isReviewRoute) {
+    return (
+      <section className="wrap dashboard-page create-ad-page">
+        <PortalSidebar currentPage="create" activeSection="create" />
+        <div className="dashboard-content create-ad-content">
+          <div className="dashboard-panel registration-panel registration-form">
+            <div className="registration-step-heading">
+              <span className="registration-step-kicker">04 / FINAL REVIEW</span>
+              <h2>Review your registration</h2>
+              <p>
+                Make sure everything looks right before adding your ad to the
+                review queue.
+              </p>
+            </div>
+            <div className="registration-review">
+              <div>
+                <span>Advertisement</span>
+                <strong>{reviewDetails.name || details.name.trim() || "-"}</strong>
+              </div>
+              <div>
+                <span>Video</span>
+                <strong>
+                  {videoFile
+                    ? `${videoFile.name}${videoDuration ? ` · ${videoDuration}s` : ""}`
+                    : pendingCampaign?.fileName ?? "-"}
+                </strong>
+              </div>
+              <div>
+                <span>Banner</span>
+                <strong>{banner?.name ?? pendingCampaign?.bannerName ?? "Not uploaded"}</strong>
+              </div>
+              <div>
+                <span>Advertiser</span>
+                <strong>{reviewAdvertiser || "-"}</strong>
+              </div>
+              <div>
+                <span>Contact</span>
+                <strong>{reviewContact || "-"}</strong>
+              </div>
+              <div>
+                <span>Plan</span>
+                <strong>{reviewPlanSummary}</strong>
+              </div>
+              <div>
+                <span>Campaign description</span>
+                <strong>{reviewDetails.description || "-"}</strong>
+              </div>
+              <div>
+                <span>Preferred service area</span>
+                <strong>{reviewDetails.targetArea || "-"}</strong>
+              </div>
+            </div>
+            <div className="field full" style={{ marginTop: 16 }}>
+              <label htmlFor="review-start-date">Requested campaign start date *</label>
+              <input
+                id="review-start-date"
+                type="date"
+                value={reviewStartDate}
+                onChange={(event) => {
+                  setReviewStartDate(event.target.value);
+                  if (reviewError) setReviewError("");
+                }}
+              />
+              <small>
+                The end date is calculated from your selected campaign days.
+                Scheduling requires confirmation.
+              </small>
+            </div>
+            <label className="registration-consent" htmlFor="review-consent">
+              <input
+                id="review-consent"
+                type="checkbox"
+                checked={reviewConsent}
+                onChange={(event) => {
+                  setReviewConsent(event.target.checked);
+                  if (reviewError) setReviewError("");
+                }}
+              />
+              <span>
+                I agree to the campaign plan and payment terms. My draft and
+                files are already saved. Continuing does not charge me.
+                Scheduling and approval require confirmation.
+              </span>
+            </label>
+            <p className="create-ad-error" role="alert">
+              {reviewError}
+            </p>
+            <div className="registration-actions">
+              <button className="button ghost" type="button" onClick={openCreatePage}>
+                Back
+              </button>
+              <button
+                className="button yellow"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  void continueToPayment();
+                }}
+              >
+                {busy ? "Saving details and uploads..." : "Check payment/continue"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
     );
-    setStatus("Review brief downloaded to this device.");
   }
 
   return (
@@ -338,14 +637,14 @@ export function CreateAd() {
           </span>
         </div>
 
-        <ol className="create-ad-steps" aria-label="Advertisement setup steps">
+         <ol className="create-ad-steps" aria-label="Advertisement setup steps">
           <li className="create-ad-step-active">
             <span>1</span>
             Campaign details
           </li>
           <li>
             <span>2</span>
-            Preview creative
+            Add and preview your creative
           </li>
           <li>
             <span>3</span>
@@ -388,14 +687,15 @@ export function CreateAd() {
                 />
               </div>
               <div className="field full">
-                <label htmlFor="ad-brand">Brand *</label>
+                <label htmlFor="ad-brand">Business / brand *</label>
                 <input
                   autoComplete="organization"
+                  defaultValue={defaults.brand}
                   disabled={Boolean(pendingCampaign)}
                   id="ad-brand"
                   maxLength={255}
                   name="brand"
-                  placeholder="Brand or business name"
+                  placeholder="Business or brand name"
                   required
                 />
               </div>
@@ -412,8 +712,9 @@ export function CreateAd() {
                 />
               </div>
               <div className="field full">
-                <label htmlFor="target-area">Target area *</label>
+                <label htmlFor="target-area">Preferred service area *</label>
                 <input
+                  defaultValue={defaults.targetArea}
                   disabled={Boolean(pendingCampaign)}
                   id="target-area"
                   maxLength={500}
@@ -422,70 +723,128 @@ export function CreateAd() {
                   required
                 />
               </div>
-              <div className="field">
-                <label htmlFor="start-date">Start date *</label>
-                <input
-                  disabled={Boolean(pendingCampaign)}
-                  id="start-date"
-                  name="startDate"
-                  required
-                  type="date"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="end-date">End date *</label>
-                <input
-                  disabled={Boolean(pendingCampaign)}
-                  id="end-date"
-                  name="endDate"
-                  required
-                  type="date"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="target-plays">Target plays *</label>
-                <input
-                  disabled={Boolean(pendingCampaign)}
-                  id="target-plays"
-                  min="1"
-                  name="targetPlays"
-                  required
-                  step="1"
-                  type="number"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="assigned-cabs">Requested cabs *</label>
-                <input
-                  disabled={Boolean(pendingCampaign)}
-                  id="assigned-cabs"
-                  min="1"
-                  name="assignedCabs"
-                  required
-                  step="1"
-                  type="number"
-                />
-              </div>
-              <div className="field full">
-                <label htmlFor="approval-amount">
-                  Requested budget (INR) *
-                </label>
-                <input
-                  disabled={Boolean(pendingCampaign)}
-                  id="approval-amount"
-                  min="0.01"
-                  name="approvalAmount"
-                  required
-                  step="0.01"
-                  type="number"
-                />
-                <small>
-                  This is a campaign request amount, not a payment or confirmed
-                  quote.
+              <div className="field full create-ad-plan-block">
+                <label htmlFor="assigned-cabs">Choose your campaign plan</label>
+                <small className="create-ad-fields-note">
+                  Choose cabs, daily plays and campaign duration to estimate your
+                  budget. Cab count does not affect the price.
                 </small>
+                <article className="create-ad-plan-card selected" aria-live="polite">
+                  <div className="create-ad-plan-copy">
+                    <strong>Advertise inside Cabs</strong>
+                    <span>Reach daily commuters with impactful in-cab ads.</span>
+                  </div>
+                  <span className="create-ad-plan-price">₹0.30</span>
+                </article>
               </div>
+              <div className="field">
+                <label htmlFor="assigned-cabs">Number of cabs *</label>
+                <select
+                  id="assigned-cabs"
+                  name="assignedCabs"
+                  disabled={Boolean(pendingCampaign)}
+                  required
+                  value={plan.assignedCabs}
+                  onChange={(event) =>
+                    setPlan((current) => ({
+                      ...current,
+                      assignedCabs: event.target.value,
+                    }))
+                  }
+                >
+                  {[10, 20, 30].map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="plays-per-day">Plays per day *</label>
+                <input
+                  disabled={Boolean(pendingCampaign)}
+                  id="plays-per-day"
+                  min="1000"
+                  name="playsPerDay"
+                  required
+                  step="1"
+                  type="number"
+                  value={plan.playsPerDay}
+                  onChange={(event) =>
+                    setPlan((current) => ({
+                      ...current,
+                      playsPerDay: event.target.value,
+                    }))
+                  }
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="duration-days">Campaign duration (days) *</label>
+                <input
+                  disabled={Boolean(pendingCampaign)}
+                  id="duration-days"
+                  min="7"
+                  name="durationDays"
+                  required
+                  step="1"
+                  type="number"
+                  value={plan.durationDays}
+                  onChange={(event) =>
+                    setPlan((current) => ({
+                      ...current,
+                      durationDays: event.target.value,
+                    }))
+                  }
+                />
+              </div>
+              <div className="field full create-ad-estimate">
+                <label>Estimated cost</label>
+                <div className="create-ad-estimate-row">
+                  <span>Number of cabs</span>
+                  <strong>{numberFormat.format(assignedCabs || 0)}</strong>
+                </div>
+                <div className="create-ad-estimate-row">
+                  <span>Plays per day</span>
+                  <strong>{numberFormat.format(playsPerDay || 0)}</strong>
+                </div>
+                <div className="create-ad-estimate-row">
+                  <span>Campaign duration</span>
+                  <strong>{numberFormat.format(durationDays || 0)} days</strong>
+                </div>
+                <div className="create-ad-estimate-row">
+                  <span>Total estimated plays</span>
+                  <strong>{numberFormat.format(estimatedPlays)}</strong>
+                </div>
+                <div className="create-ad-estimate-total">
+                  <span>Estimated total</span>
+                  <strong>{moneyFormat.format(estimatedAmount)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <p className="create-ad-fields-note">
+              Your campaign is saved when you submit. Keep this page open until
+              your selected files finish uploading.
+            </p>
+          </form>
+
+          <section
+            aria-labelledby="create-ad-video-heading"
+            className="create-ad-creative-section create-ad-creative-aside"
+          >
+            <div className="create-ad-section-heading">
+              <span className="create-ad-step-number">02</span>
+              <div>
+                <h2 id="create-ad-video-heading">Add and preview your creative</h2>
+                <p>
+                  Upload your ad banner and campaign video, then confirm how your
+                  creative appears before submitting.
+                </p>
+              </div>
+            </div>
+            <div className="dashboard-panel create-ad-form">
               <div className="field full">
-                <label htmlFor="ad-banner">Optional campaign banner</label>
+                <label htmlFor="ad-banner">Ad banner *</label>
                 <input
                   accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
                   disabled={
@@ -494,6 +853,7 @@ export function CreateAd() {
                     Boolean(pendingCampaign && !pendingCampaign.bannerName)
                   }
                   id="ad-banner"
+                  required={!pendingCampaign?.bannerName}
                   onChange={(event) => {
                     selectBanner(event.target.files?.[0]);
                     event.target.value = "";
@@ -535,84 +895,16 @@ export function CreateAd() {
                   />
                 )}
               </div>
+              <VideoPreview
+                disabled={busy || Boolean(completedCampaignId)}
+                onVideoChange={(file, durationSeconds) => {
+                  setVideoFile(file);
+                  setVideoDuration(durationSeconds ?? null);
+                }}
+              />
             </div>
-
-            <p className="create-ad-fields-note">
-              Your campaign is saved when you submit. Keep this page open until
-              your selected files finish uploading.
-            </p>
-          </form>
-
-          <aside className="dashboard-panel create-ad-live-preview">
-            <div className="dashboard-panel-heading">
-              <div>
-                <h2>Campaign preview</h2>
-                <p>See how your creative looks before submitting</p>
-              </div>
-              <span className="dashboard-panel-tag">TEXT PREVIEW</span>
-            </div>
-            <div aria-live="polite" className="create-ad-mock-screen">
-              <span className="create-ad-mock-brand">
-                {details.name.trim() || "Your brand"}
-              </span>
-              {bannerUrl && (
-                <img className="create-ad-mock-banner" src={bannerUrl} alt="" />
-              )}
-              <strong>{details.name.trim() || "Your campaign headline"}</strong>
-              <span className="create-ad-mock-area">
-                Campaign creative preview
-              </span>
-            </div>
-            <p className="fine">
-              Your selected creative will be saved when you submit the campaign.
-            </p>
-          </aside>
+          </section>
         </div>
-
-        <section
-          aria-labelledby="create-ad-video-heading"
-          className="create-ad-creative-section"
-        >
-          <div className="create-ad-section-heading">
-            <span className="create-ad-step-number">02</span>
-            <div>
-              <h2 id="create-ad-video-heading">
-                Add and preview your creative
-              </h2>
-              <p>
-                Choose an MP4, WebM or MOV and check it plays correctly before
-                submitting.
-              </p>
-            </div>
-          </div>
-          <VideoPreview
-            disabled={busy}
-            onVideoChange={(file, durationSeconds) => {
-              setVideoFile(file);
-              setVideoDuration(durationSeconds ?? null);
-            }}
-          />
-        </section>
-
-        <section
-          aria-labelledby="create-ad-plan-heading"
-          className="create-ad-plan-section"
-        >
-          <div className="create-ad-section-heading">
-            <span className="create-ad-step-number">03</span>
-            <div>
-              <h2 id="create-ad-plan-heading">Review campaign terms</h2>
-              <p>
-                Enter the campaign schedule, requested delivery and budget
-                above.
-              </p>
-            </div>
-          </div>
-          <p className="create-ad-plan-note">
-            Submitting creates a pending campaign for review. It does not charge
-            a payment or confirm fleet availability.
-          </p>
-        </section>
 
         <section className="create-ad-review">
           <div>
@@ -630,36 +922,8 @@ export function CreateAd() {
             </p>
           </div>
           <div className="create-ad-review-actions">
-            {completedCampaignId && (
-              <a
-                className="button yellow"
-                href={`view-ad.html?id=${encodeURIComponent(completedCampaignId)}`}
-              >
-                View campaign
-              </a>
-            )}
-            <button
-              className="button ghost"
-              onClick={downloadBrief}
-              type="button"
-            >
-              Download campaign brief
-            </button>
-            <button
-              className="button yellow"
-              form="ad-details-form"
-              disabled={busy || storageError || Boolean(completedCampaignId)}
-              type="submit"
-            >
-              {completedCampaignId
-                ? "Campaign submitted"
-                : busy
-                  ? "Submitting campaign and uploading video..."
-                  : pendingCampaign
-                    ? pendingCampaign.videoUploaded
-                      ? "Retry banner upload"
-                      : "Retry video upload"
-                    : "Create campaign and upload video"}
+            <button className="button yellow" type="button" onClick={continueToReview}>
+              Continue
             </button>
           </div>
         </section>
