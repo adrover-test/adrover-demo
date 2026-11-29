@@ -891,84 +891,16 @@ export function CreateAd() {
                   />
                 )}
               </div>
+              <VideoPreview
+                disabled={busy || Boolean(completedCampaignId)}
+                onVideoChange={(file, durationSeconds) => {
+                  setVideoFile(file);
+                  setVideoDuration(durationSeconds ?? null);
+                }}
+              />
             </div>
-
-            <p className="create-ad-fields-note">
-              Your campaign is saved when you submit. Keep this page open until
-              your selected files finish uploading.
-            </p>
-          </form>
-
-          <aside className="dashboard-panel create-ad-live-preview">
-            <div className="dashboard-panel-heading">
-              <div>
-                <h2>Campaign preview</h2>
-                <p>See how your creative looks before submitting</p>
-              </div>
-              <span className="dashboard-panel-tag">TEXT PREVIEW</span>
-            </div>
-            <div aria-live="polite" className="create-ad-mock-screen">
-              <span className="create-ad-mock-brand">
-                {details.name.trim() || "Your brand"}
-              </span>
-              {bannerUrl && (
-                <img className="create-ad-mock-banner" src={bannerUrl} alt="" />
-              )}
-              <strong>{details.name.trim() || "Your campaign headline"}</strong>
-              <span className="create-ad-mock-area">
-                Campaign creative preview
-              </span>
-            </div>
-            <p className="fine">
-              Your selected creative will be saved when you submit the campaign.
-            </p>
-          </aside>
+          </section>
         </div>
-
-        <section
-          aria-labelledby="create-ad-video-heading"
-          className="create-ad-creative-section"
-        >
-          <div className="create-ad-section-heading">
-            <span className="create-ad-step-number">02</span>
-            <div>
-              <h2 id="create-ad-video-heading">
-                Add and preview your creative
-              </h2>
-              <p>
-                Choose an MP4 or MOV and check it plays correctly before
-                submitting.
-              </p>
-            </div>
-          </div>
-          <VideoPreview
-            disabled={busy}
-            onVideoChange={(file, durationSeconds) => {
-              setVideoFile(file);
-              setVideoDuration(durationSeconds ?? null);
-            }}
-          />
-        </section>
-
-        <section
-          aria-labelledby="create-ad-plan-heading"
-          className="create-ad-plan-section"
-        >
-          <div className="create-ad-section-heading">
-            <span className="create-ad-step-number">03</span>
-            <div>
-              <h2 id="create-ad-plan-heading">Review campaign terms</h2>
-              <p>
-                Enter the campaign schedule, requested delivery and budget
-                above.
-              </p>
-            </div>
-          </div>
-          <p className="create-ad-plan-note">
-            Submitting creates a pending campaign for review. It does not charge
-            a payment or confirm fleet availability.
-          </p>
-        </section>
 
         <section className="create-ad-review">
           <div>
