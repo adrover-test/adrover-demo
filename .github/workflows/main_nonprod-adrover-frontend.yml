@@ -25,7 +25,7 @@ jobs:
 
       - name: npm install, build, and test
         env:
-          VITE_API_BASE_URL: https://nonprod-adrover-backend-azhrgadreuaqggdh.westus3-01.azurewebsites.net
+          VITE_API_BASE_URL: https://non-prod-adrover-backend-gjhrcsaaa6ddbhay.westus3-01.azurewebsites.net
         run: |
           npm install
           npm run build
