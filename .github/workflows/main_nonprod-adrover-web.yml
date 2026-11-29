@@ -24,15 +24,18 @@ jobs:
           node-version: '24.x'
 
       - name: npm install, build
+        env:
+          VITE_API_BASE_URL: https://nonprod-adrover-backend-azhrgadreuaqggdh.westus3-01.azurewebsites.net
         run: |
           npm install
-          npm run build --if-present
-      
+          npm run build
+
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: node-app
-          path: .
+          path: dist
+          if-no-files-found: error
 
   deploy:
     runs-on: ubuntu-latest
