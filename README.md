@@ -96,6 +96,17 @@ check history and the provider before resending; retrying an unchanged request
 in the same form reuses its request ID to prevent duplicate sends.
 
 The admin overview shows client, enquiry, cab and pending-ad counts.
+In **Ad approvals**, the separate backend campaigns table provides rejection
+and refund controls. Rejecting a paid, not-yet-started campaign requests a full
+Razorpay refund for each captured payment; unpaid campaigns need no refund.
+Enter a reason and confirm before submitting. View the campaign again to refresh
+refund status; `Pending` is not yet processed, and `Unknown` must not be retried
+outside the original action. Repeating the same rejection uses the same Razorpay
+idempotency key. A failed refund with a Razorpay refund ID requires reconciliation
+in the Razorpay dashboard. A previously open payment can still be captured after
+rejection and is then automatically submitted for refund when reconciled.
+Configure the backend Razorpay credentials and refund webhooks as documented in
+the backend API documentation; this does not send an automatic client notification.
 All admin tables have independent pagination with First/Previous/Next/Last,
 a row-range count and a rows-per-page selector (10, 25 or 50). The overview's
 review table starts with five rows. Search and reply/date filters apply to all
