@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { currentPageFragment } from "../lib/pageRoutes";
 import { api, type DriverProfile } from "./api";
 import { languages, useI18n } from "./i18n";
 import {
@@ -72,7 +73,7 @@ export function MyVehicle() {
               ))}
             </div>
             <p className="drv-note">{t("profile:vehicle.change")}</p>
-            <a className="button yellow" href="#/report">
+            <a className="button yellow" href={currentPageFragment("#/report")}>
               {t("common:nav.report")}
             </a>
           </>
@@ -359,13 +360,13 @@ export function Profile() {
 
       <Section title={t("common:nav.help")}>
         <div className="drv-actions">
-          <a className="button ghost" href="#/help">
+          <a className="button ghost" href={currentPageFragment("#/help")}>
             {t("common:nav.help")}
           </a>
-          <a className="button ghost" href="#/report">
+          <a className="button ghost" href={currentPageFragment("#/report")}>
             {t("common:nav.report")}
           </a>
-          <a className="button ghost" href="#/issues">
+          <a className="button ghost" href={currentPageFragment("#/issues")}>
             {t("common:nav.issues")}
           </a>
         </div>

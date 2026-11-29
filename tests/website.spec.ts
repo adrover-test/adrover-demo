@@ -203,7 +203,7 @@ test("home presents the requested scroll sequence and footer anchors", async ({
   await expect(
     page.locator(".footer-operations a[href^='mailto:']"),
   ).toHaveAttribute("href", "mailto:admin@adrover.in");
-  await expect(page.locator("footer a[href='#upload']")).toHaveText(
+  await expect(page.locator("footer a[href$='#upload']")).toHaveText(
     "How it works",
   );
   await expect(page.locator("footer .footer-links a")).toHaveText([
@@ -247,7 +247,7 @@ test("home presents the requested scroll sequence and footer anchors", async ({
     await expect(target).toHaveCSS("opacity", "1");
   }
   await page.locator("footer a[href='faq.html']").click();
-  await expect(page).toHaveURL(/faq\.html$/);
+  await expect(page).toHaveURL(/faq\/$/);
   const question = page.getByText("Can I upload a video now?", { exact: true });
   await question.click();
   await expect(page.locator("#faq details").last()).toHaveAttribute("open", "");
@@ -383,7 +383,7 @@ test("landing respects reduced motion and mobile page navigation", async ({
     .getByRole("navigation", { name: "Mobile navigation" })
     .getByRole("link", { name: "Pricing" })
     .click();
-  await expect(page).toHaveURL(/pricing\.html$/);
+  await expect(page).toHaveURL(/pricing\/$/);
   await expect(page.locator(".mobile-menu")).not.toHaveAttribute("open");
 });
 
@@ -452,7 +452,7 @@ test("calculator validates inputs and hands campaign to contact under repository
   await expect(page.locator("#total-cost")).toHaveText("\u20b91,26,000");
   await page.locator("#continue-enquiry").click();
   await expect(page).toHaveURL(
-    /\/adrover-test\/contact\.html\?vehicles=12&days=14&dailyPlays=2500&type=Cabs/,
+    /\/adrover-test\/contact\/\?vehicles=12&days=14&dailyPlays=2500&type=Cabs/,
   );
   await expect(page.locator("#incoming-campaign")).toContainText(
     "12 cabs × 14 days × 2,500 plays per cab per day = 4,20,000 estimated",
@@ -537,16 +537,16 @@ test("dashboard shows server account totals and navigates to live account pages"
     "Apollo Super Speciality Checkup",
   );
   await page.getByRole("link", { name: "Back to my advertisements" }).click();
-  await expect(page).toHaveURL(/advertisements\.html$/);
+  await expect(page).toHaveURL(/advertisements\/$/);
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
-  await expect(page).toHaveURL(/dashboard\.html#overview$/);
+  await expect(page).toHaveURL(/dashboard\/#overview$/);
   await page.getByRole("link", { name: "Payments & history" }).click();
-  await expect(page).toHaveURL(/payments\.html$/);
+  await expect(page).toHaveURL(/payments\/$/);
   await expect(page.locator(".billing-table tbody tr")).toHaveCount(
     clientPayments.length,
   );
   await page.getByRole("link", { name: "Profile", exact: true }).click();
-  await expect(page).toHaveURL(/profile\.html$/);
+  await expect(page).toHaveURL(/profile\/$/);
   await expect(page.locator(".profile-details-grid")).toContainText(
     clientProfile.email,
   );
@@ -651,7 +651,7 @@ test("advertisement list filters and searches campaigns returned for this client
     .filter({ hasText: "Apollo Super Speciality Checkup" })
     .getByRole("link", { name: "View details" })
     .click();
-  await expect(page).toHaveURL(/view-ad\.html\?id=apollo-checkup$/);
+  await expect(page).toHaveURL(/view-ad\/\?id=apollo-checkup$/);
   await expect(
     page.getByRole("heading", { name: "Campaign overview" }),
   ).toBeVisible();
@@ -763,21 +763,21 @@ test("portal routes require a demo sign-in and exit clears the demo session", as
   page,
 }) => {
   await page.goto("dashboard.html");
-  await expect(page).toHaveURL(/login\.html\?next=/);
+  await expect(page).toHaveURL(/login\/\?next=/);
   await expect(page.locator("#login-email")).toBeVisible();
   await mockClientPortal(page);
   await seedDemoSession(page, "advertiser@example.com");
-  await expect(page).toHaveURL(/dashboard\.html$/);
+  await expect(page).toHaveURL(/dashboard\/$/);
   await page.getByRole("link", { name: "Back to homepage" }).click();
-  await expect(page).toHaveURL(/index\.html$/);
+  await expect(page).toHaveURL(/\/adrover-test\/$/);
   expect(
     await page.evaluate(() => sessionStorage.getItem("adrover-demo-session")),
   ).toContain("advertiser@example.com");
   await page.goto("dashboard.html");
   await page.locator(".portal-exit").click();
-  await expect(page).toHaveURL(/login\.html\?signedOut=1$/);
+  await expect(page).toHaveURL(/login\/\?signedOut=1$/);
   await page.goto("dashboard.html");
-  await expect(page).toHaveURL(/login\.html\?next=/);
+  await expect(page).toHaveURL(/login\/\?next=/);
 });
 
 test("create-ad previews an optional banner and downloads a local brief without submitting", async ({

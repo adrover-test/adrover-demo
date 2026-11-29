@@ -283,7 +283,7 @@ export function getDashboardDraftUrl(id: string) {
 export function requireDemoSession(filename: string, search: string) {
   if (!portalPages.has(filename) || isDemoSessionActive()) return;
 
-  const candidate = new URL(`${filename}${search}`, window.location.href);
+  const candidate = new URL(`${filename}${search}`, document.baseURI);
   const next = getPortalDestination(candidate);
   window.location.replace(`login.html?next=${encodeURIComponent(next)}`);
 }

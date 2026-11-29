@@ -10,7 +10,7 @@ test("home callback links to the existing contact page without an inline form", 
   });
   await expect(callback).toHaveAttribute("href", "contact.html");
   await callback.click();
-  await expect(page).toHaveURL(/contact\.html$/);
+  await expect(page).toHaveURL(/contact\/$/);
   await expect(page.locator("#enquiry-form")).toBeVisible();
   await expect(page.getByLabel("Your name")).toBeEditable();
   await expect(page.getByLabel("Work email")).toBeEditable();

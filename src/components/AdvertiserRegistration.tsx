@@ -433,7 +433,7 @@ export function AdvertiserRegistration({
       window.history.replaceState(
         null,
         "",
-        `register.html?draft=${encodeURIComponent(id)}`,
+        new URL(`register/?draft=${encodeURIComponent(id)}`, document.baseURI),
       );
       await uploadDraftAssets(id);
       setStep("plan");

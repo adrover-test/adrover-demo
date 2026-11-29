@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { currentPageFragment } from "../lib/pageRoutes";
 import { api, type AdStatus, type TodayAd } from "./api";
 import { useI18n } from "./i18n";
 import { Loader, PageHeading, Section, StatusBadge, useApi } from "./ui";
@@ -49,7 +50,7 @@ function AdRow({ ad }: { ad: TodayAd }) {
           </span>
           <a
             className="drv-link"
-            href={`#/report?ad=${encodeURIComponent(ad.id)}`}
+            href={currentPageFragment(`#/report?ad=${encodeURIComponent(ad.id)}`)}
           >
             {t("advertisements:report")}
           </a>

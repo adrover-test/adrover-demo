@@ -6,7 +6,7 @@ export function Pricing() {
   useEffect(() => {
     function redirectRegistration() {
       if (window.location.hash === "#registration")
-        window.location.replace("register.html");
+        window.location.replace("register/");
     }
     redirectRegistration();
     window.addEventListener("hashchange", redirectRegistration);
@@ -41,7 +41,7 @@ export function Pricing() {
             before booking. Select your video again on Register; preview files
             are not transferred between pages.
           </p>
-          <a className="button" href="register.html">
+          <a className="button" href="register/">
             Register your ad
           </a>
         </div>

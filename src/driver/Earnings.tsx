@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { currentPageFragment } from "../lib/pageRoutes";
 import { api, type Payment, type PaymentStatus, type Period } from "./api";
 import { useI18n } from "./i18n";
 import { Loader, PageHeading, Section, Stat, StatusBadge, useApi } from "./ui";
@@ -127,7 +128,7 @@ export function Earnings() {
                 <li key={payment.id}>
                   <a
                     className="drv-card drv-row drv-card-link"
-                    href={`#/payments/${encodeURIComponent(payment.id)}`}
+                    href={currentPageFragment(`#/payments/${encodeURIComponent(payment.id)}`)}
                     aria-label={t("payments:open", {
                       id: payment.transactionId,
                     })}
@@ -171,7 +172,7 @@ export function PaymentDetail({ id }: { id: string }) {
 
   return (
     <>
-      <a className="drv-link" href="#/earnings">
+      <a className="drv-link" href={currentPageFragment("#/earnings")}>
         ← {t("payments:back")}
       </a>
       <PageHeading title={t("payments:details")} />

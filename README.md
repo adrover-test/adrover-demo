@@ -27,6 +27,10 @@ npm run preview
 ```
 
 The production output is `dist`. The preview URL is normally `http://127.0.0.1:4173`.
+All pages have clean URLs such as `/register/`, `/pricing/`, and `/dashboard/`.
+Legacy `.html` links still work and are normalized to their clean URLs while preserving
+query strings and fragments. The static host must serve `index.html` as the default
+document for directories.
 The nonproduction Azure App Service workflow deploys the contents of `dist`, not
 the source HTML or TypeScript. Its build sets `VITE_API_BASE_URL` to the
 nonproduction Azure backend. Change this value in the workflow if the backend
@@ -37,12 +41,12 @@ frontend origin through CORS.
 
 | URL                   | React source                   | Purpose                                   |
 | --------------------- | ------------------------------ | ----------------------------------------- |
-| `index.html` or `/`   | `src/pages/Home.tsx`           | Three-section landing page                |
-| `faq.html`            | `src/pages/Faq.tsx`            | Dedicated expandable FAQ page             |
-| `pricing.html`        | `src/pages/Pricing.tsx`        | Video preview and illustrative calculator |
-| `register.html`       | `src/pages/Register.tsx`       | Video selection and advertiser registration |
+| `/`                   | `src/pages/Home.tsx`           | Three-section landing page                |
+| `/faq/`               | `src/pages/Faq.tsx`            | Dedicated expandable FAQ page             |
+| `/pricing/`           | `src/pages/Pricing.tsx`        | Video preview and illustrative calculator |
+| `/register/`          | `src/pages/Register.tsx`       | Video selection and advertiser registration |
 
-`register.html` creates the Client account and campaign draft together. The video
+`/register/` creates the Client account and campaign draft together. The video
 and banner upload immediately after sign-in. Saved campaign status and next steps
 appear in the signed-in **Client Dashboard**, not on the public homepage. If the
 client leaves, sign in and open **Pick up where you left off → Continue setup**.
@@ -57,17 +61,22 @@ date and accept the terms before continuing to payment. Creating a draft or
 uploading files does not charge the client.
 MP4/MOV videos must be non-empty, browser-playable, have a readable finite duration
 and be at most 100 MB. The old `pricing.html#registration` URL redirects to
-`register.html`; Pricing remains a separate calculator and video-preview page.
-| `contact.html`        | `src/pages/Contact.tsx`        | Campaign handoff and local enquiry draft  |
-| `login.html`          | `src/pages/Login.tsx`          | Client email and password login            |
-| `dashboard.html`      | `src/pages/Dashboard.tsx`      | Account campaign overview and saved setup |
-| `profile.html`        | `src/pages/Profile.tsx`        | Current account and saved name            |
-| `create-ad.html`      | `src/pages/CreateAd.tsx`       | Campaign submission and creative upload   |
-| `advertisements.html` | `src/pages/Advertisements.tsx` | Owned campaign list and filters           |
-| `view-ad.html?id=...` | `src/pages/ClientViewAd.tsx`   | Real campaign, creative and playback history |
-| `payments.html`       | `src/pages/Payments.tsx`       | Account payment history and CSV export    |
-| `admin-login.html`    | `src/pages/AdminLogin.tsx`     | Separate website-admin demo sign-in       |
-| `admin.html`          | `src/pages/AdminPortal.tsx`    | Clients, enquiries, cabs and ad approvals |
+`/register/`; Pricing remains a separate calculator and video-preview page.
+
+| URL                   | React source                   | Purpose                                   |
+| --------------------- | ------------------------------ | ----------------------------------------- |
+| `/contact/`           | `src/pages/Contact.tsx`        | Campaign handoff and local enquiry draft  |
+| `/login/`             | `src/pages/Login.tsx`          | Client email and password login            |
+| `/dashboard/`         | `src/pages/Dashboard.tsx`      | Account campaign overview and saved setup |
+| `/profile/`           | `src/pages/Profile.tsx`        | Current account and saved name            |
+| `/create-ad/`         | `src/pages/CreateAd.tsx`       | Campaign submission and creative upload   |
+| `/advertisements/`    | `src/pages/Advertisements.tsx` | Owned campaign list and filters           |
+| `/view-ad/?id=...`    | `src/pages/ClientViewAd.tsx`   | Real campaign, creative and playback history |
+| `/payments/`          | `src/pages/Payments.tsx`       | Account payment history and CSV export    |
+| `/admin-login/`       | `src/pages/AdminLogin.tsx`     | Separate website-admin demo sign-in       |
+| `/admin/`             | `src/pages/AdminPortal.tsx`    | Clients, enquiries, cabs and ad approvals |
+| `/driver-login/`      | `src/driver/DriverLogin.tsx`   | Driver sign-in                            |
+| `/driver/`            | `src/driver/DriverApp.tsx`     | Driver workspace                          |
 
 ### Website administrator and drivers
 
