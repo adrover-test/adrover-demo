@@ -223,7 +223,7 @@ export function EnquiryForm() {
         </div>
       </div>
       <button className="button" type="submit" disabled={isSending}>
-        {isSending ? "Sending..." : "Send My Enquiry"}
+        {isSending ? "Sending..." : "Submit enquiry"}
       </button>
 
       <p className="error" role="alert">

@@ -4318,9 +4318,9 @@ footer {
 }
 .create-ad-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(340px, 0.95fr);
   align-items: start;
-  gap: 13px;
+  gap: 20px;
 }
 .create-ad-form {
   min-width: 0;
@@ -4422,6 +4422,9 @@ footer {
   border-radius: 15px;
   background: white;
 }
+.create-ad-creative-aside {
+  margin-top: 0;
+}
 .create-ad-section-heading {
   display: flex;
   align-items: flex-start;
@@ -4440,7 +4443,19 @@ footer {
 }
 .create-ad-creative-section .video-studio {
   width: 100%;
-  padding-block: 20px 4px;
+  margin: 0;
+  padding-block: 16px 0;
+}
+.create-ad-creative-aside .video-studio {
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+.create-ad-creative-aside .video-studio-copy h2 {
+  font-size: 36px;
+}
+.create-ad-creative-aside .video-upload-box {
+  margin-top: 12px;
+  padding: 14px;
 }
 .create-ad-banner-name {
   margin: 8px 0;
@@ -4514,6 +4529,41 @@ footer {
 .create-ad-plan-note {
   margin: 10px 0 0;
 }
+.create-ad-plan-block {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: #f8fcf7;
+}
+.create-ad-estimate {
+  border: 1px solid #f1d56d;
+  border-radius: 12px;
+  padding: 14px;
+  background: linear-gradient(180deg, #ffe47a 0%, #fff4ca 100%);
+}
+.create-ad-estimate-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.create-ad-estimate-row strong {
+  color: var(--ink);
+}
+.create-ad-estimate-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(16 24 20 / 20%);
+}
+.create-ad-estimate-total strong {
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.8px;
+}
 .create-ad-review {
   display: flex;
   align-items: center;
@@ -4567,7 +4617,8 @@ footer {
 }
 @media (max-width: 900px) {
   .create-ad-layout {
-    grid-template-columns: minmax(0, 1.1fr) minmax(230px, 0.9fr);
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
   .create-ad-mock-screen {
     min-height: 200px;
@@ -4608,6 +4659,9 @@ footer {
   .create-ad-plan-section {
     margin-top: 13px;
     padding: 13px;
+  }
+  .create-ad-creative-aside {
+    margin-top: 13px;
   }
   .create-ad-review {
     padding: 17px;

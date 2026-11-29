@@ -42,6 +42,12 @@ const steps: { id: Step; label: string }[] = [
 
 const setupSteps = steps.filter(({ id }) => id !== "client");
 
+function getInitialRegistrationStep(): Step {
+  if (typeof window === "undefined") return "creative";
+  const hash = window.location.hash.replace("#", "").toLowerCase();
+  return hash === "review" ? "review" : "creative";
+}
+
 function serializeProgress(value: RegistrationProgress) {
   return JSON.stringify(value, Object.keys(value).sort());
 }
@@ -65,7 +71,7 @@ export function AdvertiserRegistration({
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoDetails, setVideoDetails] = useState("");
   const [videoError, setVideoError] = useState("");
-  const [step, setStep] = useState<Step>("creative");
+  const [step, setStep] = useState<Step>(getInitialRegistrationStep);
   const [selection, setSelection] = useState(defaultCampaignSelection);
   const calculation = calculate(
     selection.vehicles,
