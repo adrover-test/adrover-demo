@@ -3,6 +3,7 @@ import { PortalSidebar } from "../components/PortalSidebar";
 import { VideoPreview } from "../components/VideoPreview";
 import {
   createAdvertisement,
+  getRegistrationDraft,
   saveRegistrationDraft,
   uploadAdvertisementVideo,
   uploadAdvertisementImage,
@@ -216,10 +217,8 @@ export function CreateAd() {
     const form = event.currentTarget;
     if (busy || completedCampaignId || storageError || !form.reportValidity())
       return;
-    if (!pendingCampaign?.videoUploaded && (!videoFile || !videoDuration)) {
-      setError(
-        "Choose and preview a valid video before submitting the campaign.",
-      );
+    if (!pendingCampaign?.videoUploaded && !videoFile) {
+      setError("Choose a valid video before submitting the campaign.");
       return;
     }
     if (!pendingCampaign?.bannerName && !banner) {
@@ -300,14 +299,17 @@ export function CreateAd() {
     let campaignCreated = Boolean(campaign);
     try {
       if (!campaign) {
-        if (!videoFile || !videoDuration)
-          throw new Error("Choose and preview your video before submitting.");
+        if (!videoFile)
+          throw new Error("Choose your video before submitting.");
         const created = await createAdvertisement({
           name,
           brand,
           description,
           targetArea,
-          videoDurationSeconds: videoDuration,
+          videoDurationSeconds:
+            videoDuration && videoDuration > 0
+              ? videoDuration
+              : 30,
           startDate: start.toISOString(),
           endDate: end.toISOString(),
           targetPlays,
@@ -381,6 +383,10 @@ export function CreateAd() {
     [savedProfile?.email, savedProfile?.phone].filter(Boolean).join(" · ") ||
     reviewDetails.targetArea;
   const reviewPlanSummary = `${numberFormat.format(playsPerDay || 0)} plays per day × ${numberFormat.format(durationDays || 0)} days = ${numberFormat.format(estimatedPlays)} estimated 30-second plays; ${moneyFormat.format(estimatedAmount)} at ₹0.30 per play. Requested fleet: ${numberFormat.format(assignedCabs || 0)} cabs. Taxes and final placement details apply at checkout.`;
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+  const minReviewStartDate = tomorrow.toISOString().split("T")[0];
 
   function openCreatePage() {
     window.location.hash = "";
@@ -405,8 +411,8 @@ export function CreateAd() {
       return;
     }
 
-    if (!videoFile || !videoDuration) {
-      setReviewError("Choose and preview your video before continuing.");
+    if (!videoFile) {
+      setReviewError("Choose your video before continuing.");
       return;
     }
 
@@ -417,6 +423,10 @@ export function CreateAd() {
 
     const requestedStartDate = new Date(reviewStartDate);
     requestedStartDate.setHours(0, 0, 0, 0);
+    if (requestedStartDate < tomorrow) {
+      setReviewError("Requested campaign start date must be from tomorrow onward.");
+      return;
+    }
 
     setBusy(true);
     try {
@@ -425,17 +435,18 @@ export function CreateAd() {
         name: reviewDetails.name || details.name.trim(),
         brand: reviewDetails.brand,
         targetArea: reviewDetails.targetArea,
-        videoDurationSeconds: videoDuration,
+        videoDurationSeconds:
+          videoDuration && videoDuration > 0
+            ? videoDuration
+            : 30,
         days: plan.durationDays,
         dailyPlays: plan.playsPerDay,
         cabs: plan.assignedCabs,
-        startDate: requestedStartDate.toISOString(),
+        startDate: requestedStartDate.toISOString().split("T")[0],
         step: "payment",
         consent: reviewConsent,
       });
-
-      await uploadAdvertisementVideo(draftId, videoFile);
-      await uploadAdvertisementImage(draftId, banner);
+      await getRegistrationDraft(draftId);
 
       const payment = await payForCampaign(
         draftId,
@@ -461,7 +472,7 @@ export function CreateAd() {
     }
   }
 
-  function continueToReview() {
+  async function continueToReview() {
     const form = document.getElementById("ad-details-form") as HTMLFormElement | null;
     if (!form || !form.reportValidity()) return;
 
@@ -475,11 +486,11 @@ export function CreateAd() {
       setError("Enter an advertisement name before continuing.");
       return;
     }
-    if (!pendingCampaign?.videoUploaded && (!videoFile || !videoDuration)) {
-      setError("Choose and preview a valid video before continuing.");
+    if (!videoFile) {
+      setError("Choose a valid video before continuing.");
       return;
     }
-    if (!pendingCampaign?.bannerName && !banner) {
+    if (!banner) {
       setError("Choose a banner image before continuing.");
       return;
     }
@@ -488,10 +499,81 @@ export function CreateAd() {
       return;
     }
 
-    setReviewDetails({ name, brand, description, targetArea });
+    setBusy(true);
     setError("");
-    window.location.hash = "review";
-    setRouteHash("#review");
+    try {
+      const createFreshDraft = async () => {
+        const start = new Date(tomorrow);
+        const end = new Date(start);
+        end.setDate(end.getDate() + Math.max(durationDays, 1) - 1);
+        const created = await createAdvertisement({
+          name,
+          brand,
+          description,
+          targetArea,
+          videoDurationSeconds:
+            videoDuration && videoDuration > 0
+              ? videoDuration
+              : 30,
+          startDate: start.toISOString(),
+          endDate: end.toISOString(),
+          targetPlays: estimatedPlays,
+          assignedCabs,
+          approvalAmount: Number(estimatedAmount.toFixed(2)),
+        });
+        return created.id;
+      };
+
+      const saveDraftAndAssets = async (draftId: string) => {
+        await saveRegistrationDraft({
+          id: draftId,
+          name,
+          brand,
+          targetArea,
+          videoDurationSeconds:
+            videoDuration && videoDuration > 0
+              ? videoDuration
+              : 30,
+          days: plan.durationDays,
+          dailyPlays: plan.playsPerDay,
+          cabs: plan.assignedCabs,
+          startDate: tomorrow.toISOString().split("T")[0],
+          step: "review",
+          consent: false,
+        });
+        await uploadAdvertisementVideo(draftId, videoFile);
+        await uploadAdvertisementImage(draftId, banner);
+        await getRegistrationDraft(draftId);
+      };
+
+      let draftId = completedCampaignId || pendingCampaign?.id || "";
+      if (!draftId) draftId = await createFreshDraft();
+
+      try {
+        await saveDraftAndAssets(draftId);
+      } catch (failure) {
+        const message =
+          failure instanceof Error ? failure.message.toLowerCase() : "";
+        if (!message.includes("no longer an editable draft")) throw failure;
+        draftId = await createFreshDraft();
+        await saveDraftAndAssets(draftId);
+      }
+
+      setCompletedCampaignId(draftId);
+      setPendingCampaign(null);
+      setReviewDetails({ name, brand, description, targetArea });
+      setStatus("Campaign details and creative are saved.");
+      window.location.hash = "review";
+      setRouteHash("#review");
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "We could not save all campaign data. Please try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (isReviewRoute) {
@@ -551,6 +633,7 @@ export function CreateAd() {
               <input
                 id="review-start-date"
                 type="date"
+                min={minReviewStartDate}
                 value={reviewStartDate}
                 onChange={(event) => {
                   setReviewStartDate(event.target.value);
@@ -918,8 +1001,15 @@ export function CreateAd() {
             </p>
           </div>
           <div className="create-ad-review-actions">
-            <button className="button yellow" type="button" onClick={continueToReview}>
-              Continue
+            <button
+              className="button yellow"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                void continueToReview();
+              }}
+            >
+              {busy ? "Saving..." : "Continue"}
             </button>
           </div>
         </section>
