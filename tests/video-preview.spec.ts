@@ -178,7 +178,7 @@ test("Register saves its campaign with the account and uploads immediately with 
     })
     .getByRole("link", { name: "Register", exact: true })
     .click();
-  await expect(page).toHaveURL(/register\.html$/);
+  await expect(page).toHaveURL(/\/register\/$/);
   await expect(
     page.getByRole("heading", { name: "Name your ad and add a banner" }),
   ).toBeVisible();
@@ -300,6 +300,7 @@ test("Register saves its campaign with the account and uploads immediately with 
   await expect(page.locator(".registration-error")).toContainText(
     "We could not complete your request",
   );
+  await expect(page).toHaveURL(/\/register\/\?draft=/);
   expect(draft).toBeDefined();
   expect(checkoutCount).toBe(0);
   await page.getByRole("button", { name: /Continue/ }).click();
@@ -383,7 +384,7 @@ test("Register saves its campaign with the account and uploads immediately with 
     ),
   ).toBe(false);
   await page.reload();
-  await expect(page).toHaveURL(/dashboard\.html\?draft=/);
+  await expect(page).toHaveURL(/dashboard\/\?draft=/);
   await expect(
     page.getByRole("dialog", { name: "Campaign status" }),
   ).toContainText("Payment verified");
@@ -394,9 +395,9 @@ test("old registration URL redirects to the standalone creative form", async ({
   page,
 }) => {
   await page.goto("pricing.html#registration");
-  await expect(page).toHaveURL(/register\.html$/);
+  await expect(page).toHaveURL(/\/register\/$/);
   await expect(page.locator("#registration-video")).toBeVisible();
   await expect(
-    page.locator("header .links a[href='register.html']"),
+    page.locator("header .links a[href='register/']"),
   ).toHaveAttribute("aria-current", "page");
 });

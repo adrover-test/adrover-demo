@@ -61,7 +61,7 @@ test("client dashboard highlights the saved campaign's next step", async ({
   ).toBeVisible();
   const continueButton = campaign.getByRole("button", { name: "Continue setup" });
   await continueButton.click();
-  await expect(page).toHaveURL(/dashboard\.html$/);
+  await expect(page).toHaveURL(/dashboard\/$/);
   const dialog = page.getByRole("dialog", { name: "Continue campaign setup" });
   await expect(dialog.getByRole("heading", { name: "Choose your campaign plan" })).toBeFocused();
   await expect(dialog.locator("[aria-current=step]")).toHaveText("2Plan");
@@ -92,7 +92,7 @@ test("client dashboard highlights the saved campaign's next step", async ({
   await dialog.getByRole("button", { name: "Close campaign setup" }).click();
   await page.goto("advertisements.html");
   await campaign.getByRole("link", { name: "Continue review" }).click();
-  await expect(page).toHaveURL(/dashboard\.html\?draft=campaign-draft-123$/);
+  await expect(page).toHaveURL(/dashboard\/\?draft=campaign-draft-123$/);
   await expect(dialog.getByRole("heading", { name: "Review your campaign" })).toBeVisible();
   await page.goto("index.html");
   await expect(
@@ -149,7 +149,7 @@ test("dashboard homepage link returns to the public site without signing the cli
   );
   await seedDemoSession(page, "client@example.com");
   await page.getByRole("link", { name: "Back to homepage" }).click();
-  await expect(page).toHaveURL(/index\.html$/);
+  await expect(page).toHaveURL(/\/adrover-test\/$/);
   expect(
     await page.evaluate(() => sessionStorage.getItem("adrover-demo-session")),
   ).toContain("client@example.com");

@@ -23,6 +23,9 @@ import {
   ClientRegistrationFollowUp,
 } from "../components/RegistrationFollowUps";
 import { PaginatedList } from "../components/PaginatedList";
+import { CampaignRejection } from "../components/CampaignRejection";
+import { hasAdminCampaignApi } from "../lib/adminCampaignApi";
+import type { ClientCampaign } from "../lib/campaignModel";
 
 const sections = [
   ["dashboard", "Overview"],
@@ -172,7 +175,8 @@ export function AdminPortal() {
   );
   const loadApiClients = useCallback(
     () =>
-      section === "clients" || section === "client"
+      section === "clients" || section === "client" ||
+      (hasAdminCampaignApi && (section === "ad" || section === "approvals"))
         ? getAdminClientsFromApi()
         : Promise.resolve(null),
     [section],
@@ -270,11 +274,15 @@ export function AdminPortal() {
   const filteredCabs = cabs.filter((cab) =>
     matches(cab.driver, cab.car, cab.phone, cab.email, cab.area, cab.screenId),
   );
-  const ad = data?.ads.find((entry) => entry.id === id);
+  const liveCampaigns = clients.flatMap((entry) => entry.ads)
+    .filter((entry): entry is ClientCampaign => "paidAmount" in entry && typeof entry.paidAmount === "number");
+  const allAds: Advertisement[] = data?.ads ?? [];
+  const liveAd = liveCampaigns.find((entry) => entry.id === id);
+  const ad = liveAd ?? allAds.find((entry) => entry.id === id);
   const client = clients.find((entry) => entry.id === id);
   const cab = cabs.find((entry) => entry.id === id);
   const pending =
-    data?.ads.filter((entry) => entry.status === "Pending approval") ?? [];
+    allAds.filter((entry) => entry.status === "Pending approval");
   const title =
     section === "client"
       ? (client?.name ?? "Client not found")
@@ -324,7 +332,9 @@ export function AdminPortal() {
                     </td>
                     <td>{numberFormat.format(entry.target)}</td>
                     <td>
-                      {entry.approval
+                      {"amount" in entry && typeof entry.amount === "number"
+                        ? moneyFormat.format(entry.amount)
+                        : entry.approval
                         ? moneyFormat.format(entry.approval.amount)
                         : "Not assigned"}
                     </td>
@@ -1034,13 +1044,22 @@ export function AdminPortal() {
                   </div>
                 </div>
                 {adTable(
-                  data.ads.filter(
+                  allAds.filter(
                     (entry) =>
                       (entry.status === "Pending approval" ||
                         entry.status === "Approved") &&
                       matches(entry.name, entry.brand, entry.status),
                   ),
                 )}
+                {hasAdminCampaignApi && <>
+                  <h2>Backend campaigns for rejection &amp; refunds</h2>
+                  {clientsLoading && <p role="status">Loading campaigns...</p>}
+                  {clientsError && <p className="error" role="alert">{clientsError}{" "}
+                    <button type="button" className="button ghost small" onClick={refreshClients}>Retry campaigns</button></p>}
+                  {adTable(liveCampaigns.filter((entry) =>
+                    (entry.status === "Pending approval" || entry.status === "Approved" || entry.status === "Rejected") &&
+                    matches(entry.name, entry.brand, entry.status)))}
+                </>}
               </section>
             )}
             {section === "ad" &&
@@ -1057,8 +1076,20 @@ export function AdminPortal() {
                   >
                     &larr; Client details
                   </a>
-                  <ViewAd admin advertisement={ad} />
-                  {ad.status === "Pending approval" && (
+                  {!liveAd && <ViewAd admin advertisement={ad} />}
+                  {liveAd && (
+                    <>
+                      <section className="dashboard-panel admin-section">
+                        <h2>{liveAd.name}</h2>
+                        <p>{liveAd.brand} - {liveAd.area}</p>
+                        <p>Status: {liveAd.status}</p>
+                        <p>Plan amount: {moneyFormat.format(liveAd.amount)} - Paid: {moneyFormat.format(liveAd.paidAmount)}</p>
+                      </section>
+                      {(liveAd.status === "Pending approval" || liveAd.status === "Approved" || liveAd.status === "Rejected") &&
+                        <CampaignRejection key={liveAd.id} ad={liveAd} onChanged={refreshClients} />}
+                    </>
+                  )}
+                  {!liveAd && ad.status === "Pending approval" && (
                     <ApprovalForm
                       key={ad.id}
                       ad={ad}
@@ -1071,6 +1102,10 @@ export function AdminPortal() {
                     />
                   )}
                 </>
+              ) : clientsLoading && hasAdminCampaignApi ? (
+                <p role="status">Loading advertisement...</p>
+              ) : clientsError && hasAdminCampaignApi ? (
+                <p className="error" role="alert">{clientsError}</p>
               ) : (
                 <section className="dashboard-panel">
                   <h1>Advertisement not found</h1>

@@ -8,6 +8,7 @@ import {
 } from "./api";
 import { I18nProvider, languages, useI18n, type Lang } from "./i18n";
 import { Layout } from "../components/Layout";
+import { currentPageFragment } from "../lib/pageRoutes";
 import { BrandLogo } from "../components/BrandLogo";
 import { Home } from "./Home";
 import { TodayAds } from "./TodayAds";
@@ -238,7 +239,7 @@ function Shell() {
             {navItems.map((item) => (
               <a
                 key={item.path}
-                href={`#/${item.path}`}
+                href={currentPageFragment(`#/${item.path}`)}
                 className={
                   activePath === item.path ? "dashboard-nav-active" : undefined
                 }

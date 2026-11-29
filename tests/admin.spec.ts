@@ -15,19 +15,21 @@ async function signInAdmin(page: Page, destination = "admin.html") {
   await page
     .getByLabel("Password", { exact: true })
     .fill("admin-demo-password");
+  const expected = new URL(destination, await page.evaluate(() => document.baseURI));
+  expected.pathname = expected.pathname.replace(/\.html$/, "/");
   await page.getByRole("button", { name: /Sign in to admin portal/ }).click();
-  await expect(page).toHaveURL(new URL(destination, page.url()).toString());
+  await expect(page).toHaveURL(expected.toString());
 }
 
 test("admin access is separate from advertiser access and logout clears only admin", async ({
   page,
 }) => {
   await page.goto("admin.html?section=cabs");
-  await expect(page).toHaveURL(/admin-login\.html\?next=/);
+  await expect(page).toHaveURL(/admin-login\/\?next=/);
   await seedDemoSession(page, "client@example.com");
-  await expect(page).toHaveURL(/dashboard\.html$/);
+  await expect(page).toHaveURL(/dashboard\/$/);
   await page.goto("admin.html");
-  await expect(page).toHaveURL(/admin-login\.html\?next=/);
+  await expect(page).toHaveURL(/admin-login\/\?next=/);
   await signInAdmin(page, "admin.html?section=cabs");
   await page.reload();
   await expect(
@@ -35,7 +37,7 @@ test("admin access is separate from advertiser access and logout clears only adm
   ).toBeVisible();
   await page.locator(".portal-exit").click();
   await page.goto("admin.html");
-  await expect(page).toHaveURL(/admin-login\.html\?next=/);
+  await expect(page).toHaveURL(/admin-login\/\?next=/);
   await page.goto("dashboard.html");
   await expect(page.locator("main h1")).toHaveText("Welcome back, Advertiser");
 });
@@ -365,7 +367,7 @@ test("client campaign can be approved with plays and INR amount and stays unsche
     if (request.method() !== "GET") nonGetRequests.push(request.url());
   });
   await seedDemoSession(page, "new-client@example.com");
-  await expect(page).toHaveURL(/dashboard\.html$/);
+  await expect(page).toHaveURL(/dashboard\/$/);
   const id = "admin-review-journey";
   await page.evaluate((campaignId) => {
     localStorage.setItem("adrover-demo-advertisements", JSON.stringify([{
@@ -451,7 +453,7 @@ test("client info displays advertiser profile changes and separate sign-in email
   page,
 }) => {
   await seedDemoSession(page, "profile-owner@example.com");
-  await expect(page).toHaveURL(/dashboard\.html$/);
+  await expect(page).toHaveURL(/dashboard\/$/);
   await page.goto("profile.html");
   await page.getByRole("button", { name: /Edit profile/ }).click();
   await page.getByLabel("Account name").fill("Asha Rao");
@@ -560,7 +562,7 @@ test("enquiry reply status and attributed notes persist for another admin sign-i
   await page.getByLabel("Admin email").fill("second-admin@example.com");
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: /Sign in to admin portal/ }).click();
-  await expect(page).toHaveURL(/admin\.html$/);
+  await expect(page).toHaveURL(/admin\/$/);
   await page.goto("admin.html?section=enquiries");
   await page.getByLabel("Search enquiries").fill("Morning Coffee");
   await row.locator("summary").click();
