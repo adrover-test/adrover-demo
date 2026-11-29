@@ -4,6 +4,7 @@ import { endAdminSession } from "../lib/admin";
 import { AdPageEntrance } from "./AdPageEntrance";
 import { HomeAssistant } from "./HomeAssistant";
 import { BrandLogo } from "./BrandLogo";
+import "./NavigationLogo.css";
 
 const navigation = [
   ["index.html", "Home"],
@@ -102,7 +103,18 @@ export function Layout({
         </header>
       ) : (
         <header className="nav wrap">
-          <Logo />
+          <a
+            className="logo nav-image-logo"
+            href="index.html"
+            aria-label="AdRover home"
+          >
+            <img
+              src="assets/adrover-nav-logo.png"
+              alt=""
+              width="1873"
+              height="550"
+            />
+          </a>
           <nav className="links" aria-label="Main navigation">
             {links}
           </nav>

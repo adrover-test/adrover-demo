@@ -3,7 +3,23 @@ import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "adrover-favicon",
+      transformIndexHtml: () => [
+        {
+          tag: "link",
+          attrs: {
+            rel: "icon",
+            type: "image/png",
+            href: "./assets/adrover-favicon.png",
+          },
+          injectTo: "head",
+        },
+      ],
+    },
+  ],
   base: "./",
   server: {
     watch: {

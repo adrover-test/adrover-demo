@@ -64,12 +64,16 @@ for (const slug of pages) {
     }
     await expect(page.locator("main h1")).toHaveCount(1);
     await expect(page).toHaveTitle(/Adrover/);
-    await expect(page.locator("header .logo")).toHaveText("AdRover");
-    await expect(page.locator("header .logo > span")).toHaveCSS(
-      "text-transform",
-      "capitalize",
+    await expect(page.locator("header .logo")).toHaveAttribute(
+      "aria-label",
+      "AdRover home",
     );
     if (portalPages.has(slug)) {
+      await expect(page.locator("header .logo")).toHaveText("AdRover");
+      await expect(page.locator("header .logo > span")).toHaveCSS(
+        "text-transform",
+        "capitalize",
+      );
       await expect(page.locator(".portal-topbar-badge")).toContainText(
         "Advertiser portal",
       );
@@ -78,6 +82,13 @@ for (const slug of pages) {
         "login.html?signedOut=1",
       );
     } else {
+      const logo = page.locator("header .nav-image-logo img");
+      await expect(logo).toBeVisible();
+      await expect(logo).toHaveAttribute("src", "assets/adrover-nav-logo.png");
+      await expect(page.locator("header .nav-image-logo")).toHaveAttribute(
+        "href",
+        "index.html",
+      );
       await expect(page.locator("header > .button")).toHaveAttribute(
         "href",
         "pricing.html#planner",
