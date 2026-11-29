@@ -5,15 +5,17 @@ export function EnquiryFollowUp({
   id,
   business,
   update,
+  replyStatus,
   onSaved,
 }: {
   id: string;
   business: string;
   update?: EnquiryUpdate;
+  replyStatus?: EnquiryUpdate["status"];
   onSaved: () => void;
 }) {
   const [status, setStatus] = useState<EnquiryUpdate["status"]>(
-    update?.status ?? "Awaiting reply",
+    update?.status ?? replyStatus ?? "Awaiting reply",
   );
   const [note, setNote] = useState("");
   const [error, setError] = useState("");

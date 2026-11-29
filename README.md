@@ -3,7 +3,8 @@
 A complete React + TypeScript conversion of the supplied Adrover designs, using Vite.
 The site contains Home, Pricing, Contact us and an authenticated client workspace
 with saved campaigns, recorded playback, creative previews, account profile and
-payment history. The separate administrator demo remains browser-local.
+payment history. The administrator workspace includes a backend-backed driver
+directory; other administrator demo data remains browser-local.
 This project is a separate copy; the original design folder is unchanged.
 
 ## Run locally
@@ -54,7 +55,7 @@ saves pending edits before updating the campaign card. The popup shows save
 failures and lets you retry or discard unsaved changes. On Review, choose the requested start
 date and accept the terms before continuing to payment. Creating a draft or
 uploading files does not charge the client.
-MP4/WebM videos must be non-empty, browser-playable, have a readable finite duration
+MP4/MOV videos must be non-empty, browser-playable, have a readable finite duration
 and be at most 100 MB. The old `pricing.html#registration` URL redirects to
 `register.html`; Pricing remains a separate calculator and video-preview page.
 | `contact.html`        | `src/pages/Contact.tsx`        | Campaign handoff and local enquiry draft  |
@@ -68,19 +69,59 @@ and be at most 100 MB. The old `pricing.html#registration` URL redirects to
 | `admin-login.html`    | `src/pages/AdminLogin.tsx`     | Separate website-admin demo sign-in       |
 | `admin.html`          | `src/pages/AdminPortal.tsx`    | Clients, enquiries, cabs and ad approvals |
 
-### Website administrator demo
+### Website administrator and drivers
 
-Open `admin-login.html` (also linked from advertiser sign-in). Use any valid
-email and a demo password, not real credentials. The separate admin session is
-stored in `sessionStorage`; an advertiser sign-in does not open the admin area.
-This is a convenience gate only, **not real authentication or authorization**.
+With `VITE_API_BASE_URL` configured, sign in at `admin-login.html` using an
+existing SuperAdmin account. The separate admin session is stored in
+`sessionStorage`. Without an API URL the admin preview uses a browser-local
+session and cannot manage the driver directory.
+
+The **Unfinished registrations** tab (`admin.html?section=unfinished-registrations`)
+lists clients with saved ad-registration drafts that have not completed payment,
+not every unpaid campaign. Search by client contact or campaign and open
+**Messages & follow-up history** to save an internal note, schedule the next
+follow-up, or send email/SMS to the client's saved contact. History is shared
+between administrators and also appears on the client detail page after payment.
+This feature requires the updated backend and a SuperAdmin session; there is
+no browser-local fallback or automatic outreach. History uses existing audit
+storage, so no additional database migration is needed.
+
+Email requires the backend's existing `Smtp` settings. SMS additionally requires
+`Msg91:AuthKey`, `Msg91:FollowUpTemplateId` and
+`Msg91:FollowUpMessageVariable`, matching an approved MSG91/DLT template, and a
+valid Indian client phone number. Configure secrets on the backend, not in Vite.
+Simulation mode does not send client messages. **Accepted** means the provider
+accepted the request, not confirmed delivery. For **Pending** or **Unknown**,
+check history and the provider before resending; retrying an unchanged request
+in the same form reuses its request ID to prevent duplicate sends.
 
 The admin overview shows client, enquiry, cab and pending-ad counts.
-Under Cabs & drivers, Create driver saves a name, vehicle number/model, phone,
-email, service area and availability. Vehicle numbers are normalised and duplicates
-are rejected. Saved entries appear in search, driver details and the overview cab
-count after reload. Records include the creating admin email/time and remain in
-this browser's local storage only; this does not register a driver with a backend.
+All admin tables have independent pagination with First/Previous/Next/Last,
+a row-range count and a rows-per-page selector (10, 25 or 50). The overview's
+review table starts with five rows. Search and reply/date filters apply to all
+records before pagination and reset the page; shrinking results clamp to a valid
+page. Client and enquiry lists load all backend pages, so later records remain
+searchable. Unfinished-registration clients and their draft tables paginate
+independently. Admin playback tables paginate without changing map/chart totals;
+client and driver pages are unchanged.
+Under Cabs & drivers, create and edit database-backed drivers, including their
+screen ID. Generate and share the password before saving: only a one-way hash
+is stored and it cannot be viewed again. Generated passwords use short parts
+of the driver's name, vehicle number and phone plus random characters, and
+are at most 20 characters. Regenerate it when necessary.
+Drivers sign in at `driver-login.html` with their mobile number and password.
+Driver profiles persist address, language and private photos. Dashboard,
+assigned schedules, playback history, earnings, payouts, notifications and
+support tickets use the backend. Under a cab's **View details → Driver
+operations**, administrators assign campaigns with INR-per-play rates, record
+independently verified playback, schedule/update payouts, send notifications
+and respond to support tickets. Each assignment covers one UTC day; form
+timestamps are entered locally and sent as ISO UTC. Rates are immutable.
+Payouts are ledger records only: transfer funds separately, then record the
+external payment reference. Device connection is unverified until a heartbeat
+integration exists. Backend setup requires
+`database/migrations/20261124-driver-operations.sql` after the driver directory
+script and configured private Azure Blob Storage for photos/attachments.
 It also shows total ads across every client/status and total revenue till date
 from the shared sample billing records. Revenue counts successful campaign
 payments minus refunded campaign amounts, excluding wallet top-ups, pending
@@ -217,7 +258,7 @@ For other environments, set `VITE_API_BASE_URL` to their backend origin; when un
 requests go to the website's origin. The backend must allow the website's origin
 through CORS. An active Client account must already exist in the backend. Tokens are
 stored in session storage and cleared on sign-out. The Create Ad page now creates a
-campaign through `POST /api/Advertisements`, then uploads the selected MP4, WebM or
+campaign through `POST /api/Advertisements`, then uploads the selected MP4 or
 MOV through `POST /api/Advertisements/{id}/upload-video` and the optional banner
 through `POST /api/Advertisements/{id}/upload-image`, using the client token.
 Upload retries reuse the saved campaign; a banner-only retry does not upload the
@@ -231,6 +272,19 @@ Campaign details use owner-checked `/api/ClientDashboard/campaigns/{id}/creative
 for 15-minute private preview URLs and `/playback` for date-filtered recorded plays
 with pagination. No fabricated locations or sample charts are used in client views.
 Missing data, load failures and empty results have separate visible states.
+Campaign planning uses a 10-hour operating day and includes the start date in daily
+allocation; available slots may use a house ad after completion. Delivery and
+scheduling are not guaranteed. When supplied by the backend, campaign details
+show content processing, scheduling readiness, first playback date and setup validation; started or
+non-editable campaigns cannot have their settings edited in the client interface.
+A missing video can still be uploaded after payment before playback, subject to
+server validation; processing state is shown only when returned by the backend.
+When the backend
+returns a setup validation message and playback has not started, campaign details
+offer a new start date from tomorrow in India. The server decides whether the
+reschedule is allowed; it may reject prior provider submissions or playback.
+Older DTOs without these fields keep their existing behavior. The admin approval view is
+still illustrative browser-local data, not a live scheduling console.
 Deploy the updated backend before the frontend; restart an existing local debug
 session to load the new controller endpoints. Existing local branding,
 system fonts, and a cropped cab image from the supplied visual reference are used.
@@ -281,7 +335,7 @@ and draft downloads retain the contact form's existing behavior; live callback
 delivery still requires a backend.
 
 On `pricing.html`, visitors can select an MP4
-or WebM file (up to 100 MB), play it inside the cab-screen mockup and adjust the
+or MOV file (up to 100 MB), play it inside the cab-screen mockup and adjust the
 existing pricing calculator. Video uses `object-fit: contain` to preserve its
 aspect ratio and supports native seeking, sound and full-screen controls.
 Playback starts only on request and is initially muted.
@@ -392,8 +446,8 @@ Use `npm run format` to format source and configuration.
 - The project uses only bundled local assets and system fonts. Review your rights to all
   supplied content before making your GitHub repository public. No license grant is
   invented for your business materials.
-"# adrover-demo" 
-"# adrover-demo" 
+"# adrover-demo"
+"# adrover-demo"
 
 ## Razorpay payments
 
