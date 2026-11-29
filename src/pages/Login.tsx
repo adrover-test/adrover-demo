@@ -99,12 +99,6 @@ export function Login() {
           <p className="login-disclaimer">
             Use the email address and password for your client account.
           </p>
-          <a className="text-link" href="driver-login.html">
-            Driver sign in
-          </a>
-          <a className="text-link" href="admin-login.html">
-            Website admin sign in
-          </a>
         </div>
       </div>
     </section>
