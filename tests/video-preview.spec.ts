@@ -143,7 +143,7 @@ test("Register saves its campaign with the account and uploads immediately with 
         name: "Campaign preview",
         brand: "Test Brand",
         days: "14",
-        cabs: "20",
+        cabs: "10",
       });
       draft = {
         id: progress.id,
@@ -187,8 +187,8 @@ test("Register saves its campaign with the account and uploads immediately with 
     page.locator(".registration-summary-details > div").last(),
   ).toHaveClass("registration-summary-total");
   await expect(page.locator("#summary-price")).toHaveCSS("font-size", "24px");
+  await expect(page.locator(".registration-sidebar select")).toHaveCount(0);
   await page.locator("#summary-days").fill("14");
-  await page.locator("#summary-cabs").selectOption("20");
   await expect(page.locator("#summary-price")).toHaveText("₹4,200");
   const input = page.locator("#registration-video");
   await input.setInputFiles({
@@ -247,6 +247,24 @@ test("Register saves its campaign with the account and uploads immediately with 
     )
     .toBeGreaterThan(0);
   await video.evaluate((node) => (node as HTMLVideoElement).pause());
+  const summaryVideo = page.locator("#campaign-video-preview");
+  await expect(summaryVideo).toHaveAttribute("src", /^blob:/);
+  await expect(summaryVideo).toHaveAttribute("autoplay", "");
+  await expect(summaryVideo).toHaveAttribute("loop", "");
+  await summaryVideo.evaluate((node) => (node as HTMLVideoElement).play());
+  await expect
+    .poll(() =>
+      summaryVideo.evaluate((node) => (node as HTMLVideoElement).currentTime),
+    )
+    .toBeGreaterThan(0);
+  await summaryVideo.evaluate((node) => (node as HTMLVideoElement).pause());
+  await expect(page.locator(".registration-sidebar")).not.toContainText(
+    "Local preview",
+  );
+  await expect(page.locator(".registration-sidebar")).not.toContainText(
+    "house ad",
+  );
+  await expect(page.getByText("Planning estimate")).toBeVisible();
   await page.getByLabel("Advertisement name *").fill("Campaign preview");
   await page.locator("#registration-banner").setInputFiles({
     name: "banner.png",
@@ -263,6 +281,10 @@ test("Register saves its campaign with the account and uploads immediately with 
     page.getByRole("heading", { name: "Advertiser details and account" }),
   ).toBeVisible();
   await expect(page.getByText("Step 2 of 5")).toBeVisible();
+  await expect(page.locator("#campaign-video-preview")).toBeVisible();
+  await expect(page.locator(".registration-summary-status")).toHaveText(
+    "Planning estimate",
+  );
   await expect(
     page.locator("#email-preview-code, #phone-preview-code"),
   ).toHaveCount(0);
@@ -333,7 +355,7 @@ test("Register saves its campaign with the account and uploads immediately with 
   expect(requests).toHaveLength(4);
   await expect(page.locator("#total-cost")).toHaveText("₹4,200");
   await expect(page.locator("#daily-play-count")).toHaveValue("1000");
-  await expect(page.locator("#vehicle-count")).toHaveValue("20");
+  await expect(page.locator("#vehicle-count")).toHaveValue("10");
   await page.locator("#vehicle-count").selectOption("30");
   await page.locator("#daily-play-count").fill("2500");
   await page.locator("#campaign-days").fill("21");

@@ -6417,10 +6417,15 @@ footer {
     radial-gradient(ellipse at 90% 10%, rgb(255 210 28 / 30%), transparent 36%),
     linear-gradient(145deg, #164f35, #0b2419 70%);
 }
-.registration-summary-art > img {
+.registration-summary-art > img,
+.registration-summary-art > video {
+  display: block;
   width: 100%;
   max-height: 180px;
   object-fit: cover;
+}
+.registration-summary-art > video {
+  aspect-ratio: 16 / 9;
 }
 .registration-summary-art > span {
   color: white;

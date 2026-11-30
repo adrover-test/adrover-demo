@@ -225,12 +225,6 @@ export function Layout({
           </div>
           <div className="footer-bottom">
             <span>&copy; 2026 Adrover. All rights reserved.</span>
-            <span>
-              Design preview &middot;{" "}
-              <a href="contact.html#launch-notes">
-                Contact details, Privacy and Terms: pending confirmation
-              </a>
-            </span>
           </div>
         </div>
       </footer>

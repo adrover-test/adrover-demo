@@ -10,10 +10,8 @@ import {
 } from "react";
 import { getDashboardDraftUrl, startDemoSession } from "../lib/portal";
 import {
-  cabCountOptions,
   calculate,
   campaignDescription,
-  isSupportedCabCount,
   minimumCampaignDays,
   minimumDailyPlays,
   moneyFormat,
@@ -1325,10 +1323,22 @@ export function AdvertiserRegistration({
         </div>
         <aside className="dashboard-panel registration-sidebar">
           <span className="registration-summary-kicker">YOUR CAMPAIGN</span>
-          <h2>{adName || "Your advertisement"}</h2>
+          <h2>{adName || "Your campaign"}</h2>
           <div className="registration-summary-art">
-            {bannerUrl ? (
-              <img src={bannerUrl} alt="" />
+            {videoUrl ? (
+              <video
+                id="campaign-video-preview"
+                key={videoUrl}
+                src={videoUrl}
+                controls
+                autoPlay
+                loop
+                muted
+                playsInline
+                aria-label="Campaign video preview"
+              />
+            ) : bannerUrl ? (
+              <img src={bannerUrl} alt="Campaign banner preview" />
             ) : (
               <span aria-hidden="true">AdRover</span>
             )}
@@ -1375,25 +1385,6 @@ export function AdvertiserRegistration({
                 aria-describedby="summary-pricing-note summary-pricing-error"
               />
             </div>
-            <div>
-              <label htmlFor="summary-cabs">Requested cabs</label>
-              <select
-                id="summary-cabs"
-                disabled={uploading || paymentStarted || paying}
-                value={selection.vehicles}
-                onChange={(event) =>
-                  setSelection({ ...selection, vehicles: event.target.value })
-                }
-                aria-describedby="summary-pricing-error"
-                aria-invalid={!isSupportedCabCount(selection.vehicles)}
-              >
-                {cabCountOptions.map((count) => (
-                  <option key={count} value={count}>
-                    {count}
-                  </option>
-                ))}
-              </select>
-            </div>
             <div className="registration-summary-total">
               <span>Plan amount</span>
               <strong role="status" aria-live="polite" id="summary-price">
@@ -1410,9 +1401,7 @@ export function AdvertiserRegistration({
             {!calculation.ok && calculation.error}
           </p>
           <p>
-            Planning uses a 10-hour operating day. Daily allocation begins on
-            the inclusive start date; after completion, available slots may use
-            a house ad. Scheduling and delivery remain subject to confirmation.
+            Campaign dates and cab availability are confirmed before booking.
           </p>
           <p id="summary-pricing-note">
             Estimated plays = plays per day × campaign days; cab count does not
@@ -1421,12 +1410,12 @@ export function AdvertiserRegistration({
           </p>
           <div className="registration-summary-status">
             <span aria-hidden="true" />
-            {campaignId ? "Saved campaign draft" : "Local preview"}
+            {campaignId ? "Saved campaign draft" : "Planning estimate"}
           </div>
           <p>
-            {inDashboard
-              ? "Your progress is saved to your client account."
-              : "Your campaign is saved with your account at registration. Its video and banner upload immediately after sign-in."}
+            {inDashboard || campaignId
+              ? "Your campaign progress is saved to your account."
+              : "Your campaign details are saved when you create your account."}
           </p>
         </aside>
       </div>

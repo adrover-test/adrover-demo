@@ -451,11 +451,6 @@ export function Home() {
               Request a callback
             </a>
           </div>
-          <p className="upload-disclaimer">
-            The illustrations above are not screen recordings. This website
-            preview does not accept payments or confirm campaign bookings.
-            Contact us to discuss your campaign.
-          </p>
           <div
             className="service-strip"
             id="services"
