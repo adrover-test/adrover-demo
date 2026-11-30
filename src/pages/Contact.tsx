@@ -4,17 +4,14 @@ export function Contact() {
     <>
       <section className="campaign-heading wrap">
         <h1>Contact us</h1>
-        <p>
-          Prepare your campaign enquiry. This preview saves a local draft only.
-        </p>
+        <p>Tell us about your campaign and send an enquiry to our team.</p>
       </section>
       <section className="wrap section tight contact-content">
         <div className="split">
           <div>
             <h2>Your next campaign</h2>
             <p className="muted">
-              Contact channels are pending verification. Use the form to prepare
-              your brief; nothing is sent yet.
+              Use the form to share your campaign plans with our team.
             </p>
             <div className="contacts">
               <article className="contact-card">
@@ -62,9 +59,8 @@ export function Contact() {
         <div className="callout">
           <h3>What happens next</h3>
           <p>
-            Prepare your brief, confirm available options and review a quote
-            before booking. This preview saves a local draft only; nothing is
-            sent.
+            Send your brief, confirm available options and review a quote
+            before booking.
           </p>
           <p className="fine">
             Contact details, Privacy and Terms, and campaign commitments are

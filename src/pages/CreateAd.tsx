@@ -9,6 +9,7 @@ import {
   uploadAdvertisementImage,
 } from "../lib/advertisementApi";
 import { payForCampaign } from "../lib/campaignPaymentApi";
+import { dailyPlaysStep, isValidDailyPlays } from "../lib/campaign";
 import { getDashboardDraftUrl, getDemoEmail, getSavedProfile } from "../lib/portal";
 
 type PendingCampaign = {
@@ -248,8 +249,7 @@ export function CreateAd() {
       (!Number.isInteger(assignedCabs) ||
         assignedCabs < 10 ||
         assignedCabs > 30 ||
-        !Number.isInteger(playsPerDay) ||
-        playsPerDay < 1000 ||
+        !isValidDailyPlays(plan.playsPerDay) ||
         !Number.isInteger(durationDays) ||
         durationDays < 7 ||
         !Number.isSafeInteger(targetPlays) ||
@@ -258,7 +258,7 @@ export function CreateAd() {
         approvalAmount <= 0)
     ) {
       setError(
-        "Enter a valid campaign plan: 10–30 cabs, minimum 1,000 plays/day and at least 7 days.",
+        "Enter a valid campaign plan: 10–30 cabs, plays per day in multiples of 1,000, and at least 7 days.",
       );
       return;
     }
@@ -839,14 +839,14 @@ export function CreateAd() {
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="plays-per-day">Plays per day *</label>
+                <label htmlFor="plays-per-day">Plays per day (multiples of 1,000) *</label>
                 <input
                   disabled={Boolean(pendingCampaign)}
                   id="plays-per-day"
                   min="1000"
                   name="playsPerDay"
                   required
-                  step="1"
+                  step={dailyPlaysStep}
                   type="number"
                   value={plan.playsPerDay}
                   onChange={(event) =>

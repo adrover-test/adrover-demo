@@ -387,81 +387,31 @@ test("landing respects reduced motion and mobile page navigation", async ({
   await expect(page.locator(".mobile-menu")).not.toHaveAttribute("open");
 });
 
-test("calculator validates inputs and hands campaign to contact under repository subpath", async ({
-  page,
-}) => {
+test("calculator rejects invalid inputs and unsafe estimates", async ({ page }) => {
   await page.goto("pricing.html#planner");
   const plannerBox = await page.locator("#planner").boundingBox();
   const videoBox = await page.locator("#video-preview").boundingBox();
   expect(plannerBox!.y + plannerBox!.height).toBeLessThanOrEqual(videoBox!.y);
-  if (page.viewportSize()!.width > 800) {
-    expect(plannerBox!.height).toBeLessThan(550);
-  } else {
-    expect(plannerBox!.height).toBeLessThan(1050);
-  }
-  await expect(page.locator("#total-cost")).toHaveText("\u20b93,000");
-  await expect(page.locator("#total-plays")).toHaveText("10,000");
-  await expect(page.locator("#daily-play-result")).toHaveText("50");
-  await expect(page.locator(".pricing-page")).toBeVisible();
-  await expect(page.locator(".pricing-page")).toContainText(
-    "Total estimated plays must be greater than 1,000",
-  );
-  await expect(page.locator("#plays-breakdown")).toHaveText(
-    "20 cabs × 10 days × 50 plays/day/cab = 10,000 estimated plays",
-  );
-  await page.locator("#vehicle-count").fill("1");
-  await page.locator("#campaign-days").fill("1");
-  await page.locator("#daily-play-count").fill("1000");
-  await expect(page.locator("#pricing-error")).toContainText(
-    "must be greater than 1,000",
-  );
-  await expect(page.locator("#continue-enquiry")).toBeDisabled();
-  await page.locator("#daily-play-count").fill("1001");
-  await expect(page.locator("#total-plays")).toHaveText("1,001");
-  await expect(page.locator("#continue-enquiry")).toBeEnabled();
-  await page.locator("#vehicle-count").fill("20");
-  await page.locator("#campaign-days").fill("10");
-  await page.locator("#daily-play-count").fill("50");
-  await expect(
-    page.locator(".fine").filter({ hasText: "Estimated plays" }),
-  ).toContainText("30-second ad at \u20b90.30 per play");
-  for (const value of ["", "0", "-1", "1.5"]) {
-    await page.locator("#vehicle-count").fill(value);
+  await expect(page.locator("#total-plays")).toHaveText("7,000");
+  await expect(page.locator("#total-cost")).toHaveText("₹2,100");
+  for (const value of ["", "0", "-1", "1.5", "9007199254740991"]) {
+    await page.locator("#daily-play-count").fill(value);
     await expect(page.locator("#pricing-error")).toBeVisible();
     await expect(page.locator("#total-cost")).toHaveText("—");
     await expect(page.locator("#continue-enquiry")).toBeDisabled();
   }
-  await page.locator("#vehicle-count").fill("20");
-  for (const value of ["", "0", "-1", "1.5", "9007199254740991"]) {
-    await page.locator("#daily-play-count").fill(value);
-    await expect(page.locator("#pricing-error")).toBeVisible();
-    await expect(page.locator("#continue-enquiry")).toBeDisabled();
-  }
-  await page.locator("#daily-play-count").fill("50");
+  await page.locator("#daily-play-count").fill("2000");
   for (const value of ["", "0", "-1", "1.5"]) {
     await page.locator("#campaign-days").fill(value);
     await expect(page.locator("#pricing-error")).toBeVisible();
     await expect(page.locator("#continue-enquiry")).toBeDisabled();
   }
-  await page.locator("#vehicle-count").fill("12");
-  await page.locator("#daily-play-count").fill("2500");
   await page.locator("#campaign-days").fill("14");
-  await expect(page.locator("#pricing-result")).toContainText("12");
-  await expect(page.locator("#pricing-result")).toContainText("14 days");
-  await expect(page.locator("#total-plays")).toHaveText("4,20,000");
-  await expect(page.locator("#total-cost")).toHaveText("\u20b91,26,000");
-  await page.locator("#continue-enquiry").click();
-  await expect(page).toHaveURL(
-    /\/adrover-test\/contact\/\?vehicles=12&days=14&dailyPlays=2500&type=Cabs/,
+  await expect(page.locator("#plays-breakdown")).toHaveText(
+    "2,000 plays/day × 14 days = 28,000 estimated plays",
   );
-  await expect(page.locator("#incoming-campaign")).toContainText(
-    "12 cabs × 14 days × 2,500 plays per cab per day = 4,20,000 estimated",
-  );
-  await expect(page.locator("#preferred-format")).toHaveValue("Cabs");
-  await expect(page.locator("#preferred-format option")).toHaveCount(1);
-  await expect(page.locator("#incoming-campaign")).toContainText(
-    "\u20b91,26,000",
-  );
+  await expect(page.locator("#total-cost")).toHaveText("₹8,400");
+  await expect(page.locator("#continue-enquiry")).toBeEnabled();
 });
 
 test("contact rejects malformed campaign links without blocking a new draft", async ({

@@ -49,12 +49,14 @@ frontend origin through CORS.
 `/register/` creates the Client account and campaign draft together. The video
 and banner upload immediately after sign-in. Saved campaign status and next steps
 appear in the signed-in **Client Dashboard**, not on the public homepage. If the
-client leaves, sign in and open **Pick up where you left off → Continue setup**.
+client leaves, sign in and open **Pick up where you left off → Continue review**
+(or **Continue setup** if files still need uploading).
 The campaign opens in a popup on the dashboard, not on the registration page.
 **My advertisements** and older draft links lead to the same dashboard popup.
 The dashboard also has **Back to homepage**, which keeps the client signed in.
 Draft progress restores across devices; only files whose uploads did not finish
-need to be selected again. Plan and review changes autosave; closing the popup
+need to be selected again. Campaign settings are edited in the summary beside
+registration and review. Review changes autosave; closing the popup
 saves pending edits before updating the campaign card. The popup shows save
 failures and lets you retry or discard unsaved changes. On Review, choose the requested start
 date and accept the terms before continuing to payment. Creating a draft or
@@ -358,26 +360,26 @@ On `pricing.html`, visitors can select an MP4
 or MOV file (up to 100 MB), play it inside the cab-screen mockup and adjust the
 existing pricing calculator. Video uses `object-fit: contain` to preserve its
 aspect ratio and supports native seeking, sound and full-screen controls.
-Playback starts only on request and is initially muted.
-Once a selected video loads valid video metadata, Move forward with ad opens
-`create-ad.html`, preserving the existing sign-in redirect. The action is hidden
-for missing, invalid or removed videos. A visible notice explains that local
-preview media is not transferred and must be selected again on the ad form.
+Playback starts only on request and is initially muted. The page links to
+registration; preview media is not transferred and must be selected again there.
 
 Video selection is local, not a server upload: object URLs are revoked when the
 file is replaced, removed or the component unmounts. Refresh/navigation clears
 the video. Unsupported formats, empty/oversized files and decoding errors are
-shown explicitly. The estimate still passes to `contact.html` for a local draft;
-video data is not included in that handoff. Pricing is illustrative, and preview
-playback does not guarantee compatibility with the physical fleet screens.
+shown explicitly. The estimate passes to `contact.html` and is included in the
+submitted enquiry; video data is not included. Pricing is illustrative, and
+preview playback does not guarantee compatibility with the physical fleet screens.
 A small cab follows the mouse across pages without replacing the native cursor.
 It hides over form fields and video controls, during keyboard navigation, and on
 touch devices or when reduced motion is enabled.
 
-The compact cab-only calculator keeps the inputs, week selection and live summary
-without promotional benefit tiles or repeated guidance. It appears above the video
-studio. A compact "Before you book" note below the studio summarizes the pricing
-and audience-count caveats and links to Contact us, instead of long FAQ sections.
+The pricing calculator and campaign setup use daily plays in increments of
+1,000. Pricing does not ask visitors to choose a cab count, and its estimate can
+be carried into an enquiry; the selected preview video is not transferred.
+Older unpaid drafts retain their saved values but must be corrected to a multiple
+of 1,000 before checkout. Existing payment orders and historic enquiry links
+retain their original amounts.
+A "Before you book" note explains taxes, availability and video selection.
 
 Each root HTML file is a small entry point for the same React application, not an embedded legacy page.
 Vite emits all three HTML entry points. Normal relative links preserve the current URLs,
@@ -451,8 +453,9 @@ Use `npm run format` to format source and configuration.
 
 - The calculator estimates total plays as plays per day × campaign days, at INR
   0.30 per 30-second play. The minimum 1,000 plays per day × 7 days equals 7,000
-  estimated plays and INR 2,100. Cab count (10, 20 or 30) does not affect the
-  estimate. It is an illustration, not a quotation or reservation. Taxes and
+  estimated plays and INR 2,100. The pricing page does not ask for a cab count;
+  the existing estimate contract retains a default value which does not affect
+  the price. It is an illustration, not a quotation or reservation. Taxes and
   final placement details apply at checkout; availability and delivery
   commitments require confirmation.
 - Contact fields download a local text draft only. Registration and Create Ad use

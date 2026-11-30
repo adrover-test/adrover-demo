@@ -43,7 +43,7 @@ test("Register saves its campaign with the account and uploads immediately with 
       checkoutCount++;
       expect(route.request().postDataJSON()).toMatchObject({
         advertisementId: draft.id,
-        amount: 15750,
+        amount: 12600,
       });
       draft.paymentStarted = true;
       await route.fulfill({
@@ -52,7 +52,7 @@ test("Register saves its campaign with the account and uploads immediately with 
           data: {
             orderId: "order_test",
             keyId: "rzp_test_fixture",
-            amount: 15750,
+            amount: 12600,
             currency: "INR",
             status: "Pending",
           },
@@ -64,7 +64,7 @@ test("Register saves its campaign with the account and uploads immediately with 
         paymentId: "pay_test",
         signature: "test-signature",
       });
-      draft.paidAmount = 15750;
+      draft.paidAmount = 12600;
       draft.status = "PendingApproval";
       await route.fulfill({
         json: { success: true, data: { status: "Completed" } },
@@ -182,7 +182,7 @@ test("Register saves its campaign with the account and uploads immediately with 
   await expect(
     page.getByRole("heading", { name: "Name your ad and add a banner" }),
   ).toBeVisible();
-  await expect(page.getByText("Step 1 of 5")).toBeVisible();
+  await expect(page.getByText("Step 1 of 4")).toBeVisible();
   await expect(
     page.locator(".registration-summary-details > div").last(),
   ).toHaveClass("registration-summary-total");
@@ -236,6 +236,9 @@ test("Register saves its campaign with the account and uploads immediately with 
     buffer: Buffer.from(bytes),
   });
   await expect(page.locator(".registration-source")).toContainText("320 × 180");
+  const preview = page.getByLabel("Live creative preview");
+  await expect(preview.locator(".registration-preview-title")).toHaveCount(0);
+  await expect(preview.locator(".registration-live-banner")).toHaveCount(0);
   const video = page.getByLabel("Live advertisement video preview", {
     exact: true,
   });
@@ -280,7 +283,7 @@ test("Register saves its campaign with the account and uploads immediately with 
   await expect(
     page.getByRole("heading", { name: "Advertiser details and account" }),
   ).toBeVisible();
-  await expect(page.getByText("Step 2 of 5")).toBeVisible();
+  await expect(page.getByText("Step 2 of 4")).toBeVisible();
   await expect(page.locator("#campaign-video-preview")).toBeVisible();
   await expect(page.locator(".registration-summary-status")).toHaveText(
     "Planning estimate",
@@ -331,8 +334,10 @@ test("Register saves its campaign with the account and uploads immediately with 
   );
   await page.getByRole("button", { name: /Continue/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Choose your campaign plan" }),
+    page.getByRole("heading", { name: "Review your registration" }),
   ).toBeVisible();
+  await expect(page.getByText("Step 3 of 4")).toBeVisible();
+  await expect(page.locator(".registration-steps")).not.toContainText("Plan");
   expect(requests.map((request) => request.endpoint)).toEqual([
     "/api/v1/auth/register",
     "/api/v1/auth/register",
@@ -353,29 +358,26 @@ test("Register saves its campaign with the account and uploads immediately with 
     .getByRole("button", { name: "Upload missing files and continue" })
     .click();
   expect(requests).toHaveLength(4);
-  await expect(page.locator("#total-cost")).toHaveText("₹4,200");
-  await expect(page.locator("#daily-play-count")).toHaveValue("1000");
-  await expect(page.locator("#vehicle-count")).toHaveValue("10");
-  await page.locator("#vehicle-count").selectOption("30");
-  await page.locator("#daily-play-count").fill("2500");
-  await page.locator("#campaign-days").fill("21");
-  await expect(page.locator("#total-cost")).toHaveText("₹15,750");
-  await expect(page.locator("#summary-days")).toHaveValue("21");
-  await expect(page.locator("#summary-daily-plays")).toHaveValue("2500");
+  await expect(page.getByRole("heading", { name: "Review your registration" })).toBeVisible();
+  await expect(page.locator("#summary-price")).toHaveText("₹4,200");
+  await expect(page.locator("#summary-daily-plays")).toHaveValue("1000");
+  await expect(page.locator("#summary-daily-plays")).toHaveAttribute("step", "1000");
+  await page.locator("#summary-daily-plays").fill("2500");
+  await expect(page.locator("#summary-pricing-error")).toContainText("multiples of 1,000");
+  await expect(page.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
+  await page.locator("#summary-daily-plays").fill("2000");
+  await page.locator("#summary-days").fill("21");
+  await expect(page.locator("#summary-price")).toHaveText("₹12,600");
   await expect(page.locator(".registration-summary-details")).toContainText(
-    "52,500",
+    "42,000",
   );
-  await page.locator("#daily-play-count").fill("0");
-  await expect(page.getByRole("button", { name: /^Continue/ })).toBeDisabled();
-  await page.locator("#daily-play-count").fill("2500");
-  await page.getByRole("button", { name: /^Continue/ }).click();
-  await expect(
-    page.getByRole("heading", { name: "Review your registration" }),
-  ).toBeVisible();
+  await page.locator("#summary-daily-plays").fill("0");
+  await expect(page.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
+  await page.locator("#summary-daily-plays").fill("2000");
   await expect(page.locator(".registration-form")).toContainText(
-    "2,500 plays per day × 21 days = 52,500 estimated",
+    "2,000 plays per day × 21 days = 42,000 estimated",
   );
-  await expect(page.locator(".registration-form")).toContainText("₹15,750");
+  await expect(page.locator(".registration-form")).toContainText("₹12,600");
   await page.getByLabel("Requested campaign start date").fill("2027-01-01");
   await page.getByLabel(/I agree to the campaign plan/).check();
   await page.getByRole("button", { name: /Continue to payment/ }).click();
@@ -389,8 +391,8 @@ test("Register saves its campaign with the account and uploads immediately with 
     `/api/Advertisements/${draft?.id}/upload-image`,
   ]);
   expect(checkoutCount).toBe(0);
-  await page.getByRole("button", { name: /Pay ₹15,750/ }).click();
-  await expect(page.getByRole("dialog")).toContainText("₹15,750");
+  await page.getByRole("button", { name: /Pay ₹12,600/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("₹12,600");
   await expect(page.getByRole("dialog")).toContainText(
     "Your payment is confirmed",
   );

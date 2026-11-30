@@ -84,7 +84,7 @@ export function VideoPreview({
           <p id="video-privacy" className="fine">
             {onVideoChange
               ? "The video is uploaded and attached when you submit the campaign. Previewing alone does not upload it."
-              : "Local preview only; not uploaded or attached to your enquiry. Leaving or refreshing clears it."}
+              : "Your video stays on this device for preview and is not sent with your enquiry. Select it again when you register your ad."}
           </p>
           <p id="video-error" className="error" role="alert" hidden={!error}>
             {error}
@@ -108,7 +108,7 @@ export function VideoPreview({
       <div className="video-preview-panel">
         <div className="video-preview-heading">
           <strong>Cab screen preview</strong>
-          <span>Concept placement</span>
+          <span>Illustration</span>
         </div>
         <div className="video-cab-frame">
           <img
@@ -214,8 +214,8 @@ export function VideoPreview({
           </button>
         </div>
         <p className="fine">
-          Starts muted. Controls include sound and full screen. Mockup only;
-          fleet compatibility needs confirmation.
+          Your preview starts muted; use the controls for sound or full screen.
+          Screen appearance and video compatibility are subject to confirmation.
         </p>
       </div>
     </section>

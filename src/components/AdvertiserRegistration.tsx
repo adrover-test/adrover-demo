@@ -12,6 +12,7 @@ import { getDashboardDraftUrl, startDemoSession } from "../lib/portal";
 import {
   calculate,
   campaignDescription,
+  dailyPlaysStep,
   minimumCampaignDays,
   minimumDailyPlays,
   moneyFormat,
@@ -26,14 +27,13 @@ import {
   uploadAdvertisementVideo,
   uploadAdvertisementImage,
 } from "../lib/advertisementApi";
-import { CampaignPlanner, defaultCampaignSelection } from "./CampaignPlanner";
+import { defaultCampaignSelection } from "./CampaignPlanner";
 
-type Step = "creative" | "client" | "plan" | "review" | "payment";
+type Step = "creative" | "client" | "review" | "payment";
 
 const steps: { id: Step; label: string }[] = [
   { id: "creative", label: "Creative" },
   { id: "client", label: "Details & account" },
-  { id: "plan", label: "Plan" },
   { id: "review", label: "Review" },
   { id: "payment", label: "Payment" },
 ];
@@ -71,11 +71,13 @@ export function AdvertiserRegistration({
   const [videoError, setVideoError] = useState("");
   const [step, setStep] = useState<Step>(getInitialRegistrationStep);
   const [selection, setSelection] = useState(defaultCampaignSelection);
+  const [paymentStarted, setPaymentStarted] = useState(false);
   const calculation = calculate(
     selection.vehicles,
     selection.days,
     selection.dailyPlays,
     "Cabs",
+    paymentStarted,
   );
   const plan = calculation.ok ? calculation.estimate : null;
   const [adName, setAdName] = useState("");
@@ -97,7 +99,6 @@ export function AdvertiserRegistration({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [paying, setPaying] = useState(false);
-  const [paymentStarted, setPaymentStarted] = useState(false);
   const [scheduling, setScheduling] = useState<SchedulingState>({});
   const [loadingDraft, setLoadingDraft] = useState(Boolean(draftId));
   const [startDate, setStartDate] = useState("");
@@ -110,7 +111,7 @@ export function AdvertiserRegistration({
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const saveTimer = useRef<number | undefined>(undefined);
   const lastSaved = useRef("");
-  const resumeAfterCreative = useRef<RegistrationProgress["step"]>("plan");
+  const resumeAfterCreative = useRef<"review" | "payment">("review");
   const [saveStatus, setSaveStatus] = useState("");
 
   useLayoutEffect(() => {
@@ -149,7 +150,8 @@ export function AdvertiserRegistration({
         setScheduling(draft);
         const p = draft.progress;
         lastSaved.current = serializeProgress(p);
-        resumeAfterCreative.current = p.step;
+        resumeAfterCreative.current =
+          p.step === "payment" ? "payment" : "review";
         setCampaignId(draft.id);
         setAdName(p.name);
         setClient((previous) => ({
@@ -176,7 +178,7 @@ export function AdvertiserRegistration({
             ? "creative"
             : draft.paymentStarted
               ? "payment"
-              : p.step,
+              : resumeAfterCreative.current,
         );
         setSuccess(draft.paidAmount > 0);
         setSaveStatus("Draft restored from your account.");
@@ -212,7 +214,7 @@ export function AdvertiserRegistration({
       step === "creative"
         ? resumeAfterCreative.current
         : step === "client"
-          ? "plan"
+          ? "review"
           : step,
   };
   const serializedProgress = serializeProgress(progress);
@@ -434,7 +436,7 @@ export function AdvertiserRegistration({
         new URL(`register/?draft=${encodeURIComponent(id)}`, document.baseURI),
       );
       await uploadDraftAssets(id);
-      setStep("plan");
+      setStep("review");
     } catch (failure) {
       const message =
         failure instanceof Error
@@ -452,8 +454,9 @@ export function AdvertiserRegistration({
 
   function validateRegistration(): boolean {
     if (!plan) {
-      setError("Select a valid campaign plan before registering.");
-      setStep("plan");
+      setError(
+        "Enter valid campaign settings in the summary before continuing.",
+      );
       return false;
     }
     if (
@@ -705,9 +708,7 @@ export function AdvertiserRegistration({
                   if (campaignId) {
                     try {
                       await uploadDraftAssets(campaignId);
-                      setStep(
-                        inDashboard ? resumeAfterCreative.current : "plan",
-                      );
+                      setStep(resumeAfterCreative.current);
                     } catch (failure) {
                       setError(
                         failure instanceof Error
@@ -889,23 +890,6 @@ export function AdvertiserRegistration({
                       <p className="registration-empty-video">
                         Choose a video to preview it on this screen.
                       </p>
-                    )}
-                    <div className="registration-preview-title">
-                      <span className="registration-asset-label">
-                        {adName || "YOUR BRAND"}
-                      </span>
-                      <strong>{adName || "Your campaign headline"}</strong>
-                    </div>
-                  </div>
-                  <div className="registration-live-banner">
-                    <span>CAMPAIGN BANNER</span>
-                    {bannerUrl ? (
-                      <img
-                        src={bannerUrl}
-                        alt={`Banner preview for ${adName || "your advertisement"}`}
-                      />
-                    ) : (
-                      <strong>Your banner preview will appear here</strong>
                     )}
                   </div>
                   <p>
@@ -1094,59 +1078,11 @@ export function AdvertiserRegistration({
               </div>
             </form>
           )}
-          {step === "plan" && (
-            <div className="registration-form">
-              <div className="registration-step-heading">
-                <span className="registration-step-kicker">
-                  {inDashboard ? "02" : "03"} / CAMPAIGN PLAN
-                </span>
-                <h2 tabIndex={inDashboard ? -1 : undefined}>
-                  Choose your campaign plan
-                </h2>
-                <p>
-                  Choose your cab count, daily plays and campaign duration to
-                  estimate your budget. Cab count does not affect the price.
-                </p>
-              </div>
-              <fieldset disabled={paymentStarted || paying}>
-                <CampaignPlanner
-                  selection={selection}
-                  onSelectionChange={setSelection}
-                  embedded
-                />
-              </fieldset>
-              <p className="registration-disclosure">
-                <strong>Before you continue</strong>No payment is collected.
-                Final pricing, placements and availability require confirmation.
-              </p>
-              <div className="registration-actions">
-                <button
-                  className="button ghost"
-                  type="button"
-                  onClick={() => {
-                    resumeAfterCreative.current = "plan";
-                    setStep("creative");
-                  }}
-                  disabled={paymentStarted}
-                >
-                  Back
-                </button>
-                <button
-                  className="button yellow"
-                  type="button"
-                  onClick={() => setStep("review")}
-                  disabled={!plan}
-                >
-                  Continue
-                </button>
-              </div>
-            </div>
-          )}
           {step === "review" && (
             <form className="registration-form" onSubmit={goToPayment}>
               <div className="registration-step-heading">
                 <span className="registration-step-kicker">
-                  {inDashboard ? "03" : "04"} / FINAL REVIEW
+                  {inDashboard ? "02" : "03"} / FINAL REVIEW
                 </span>
                 <h2 tabIndex={inDashboard ? -1 : undefined}>
                   {inDashboard
@@ -1249,7 +1185,10 @@ export function AdvertiserRegistration({
                 <button
                   className="button ghost"
                   type="button"
-                  onClick={() => setStep("plan")}
+                  onClick={() => {
+                    resumeAfterCreative.current = "review";
+                    setStep("creative");
+                  }}
                   disabled={uploading || paymentStarted || paying}
                 >
                   Back
@@ -1257,7 +1196,7 @@ export function AdvertiserRegistration({
                 <button
                   className="button yellow"
                   type="submit"
-                  disabled={uploading}
+                  disabled={uploading || !plan}
                 >
                   {uploading
                     ? "Uploading campaign files..."
@@ -1272,7 +1211,7 @@ export function AdvertiserRegistration({
             <div className="registration-form">
               <div className="registration-step-heading">
                 <span className="registration-step-kicker">
-                  {inDashboard ? "04" : "05"} / PAYMENT
+                  {inDashboard ? "03" : "04"} / PAYMENT
                 </span>
                 <h2 tabIndex={inDashboard ? -1 : undefined}>
                   Pay for your campaign
@@ -1367,14 +1306,14 @@ export function AdvertiserRegistration({
             </div>
             <div>
               <label htmlFor="summary-daily-plays">
-                Plays per day (minimum 1,000)
+                Plays per day (in multiples of 1,000)
               </label>
               <input
                 id="summary-daily-plays"
                 disabled={uploading || paymentStarted || paying}
                 type="number"
                 min={minimumDailyPlays}
-                step="1"
+                step={dailyPlaysStep}
                 value={selection.dailyPlays}
                 onChange={(event) =>
                   setSelection({
@@ -1406,7 +1345,7 @@ export function AdvertiserRegistration({
           <p id="summary-pricing-note">
             Estimated plays = plays per day × campaign days; cab count does not
             affect the estimate. Each play is 30 seconds at ₹0.30. Minimums are
-            1,000 plays per day and 7 days.
+            1,000 plays per day and 7 days; daily plays increase in multiples of 1,000.
           </p>
           <div className="registration-summary-status">
             <span aria-hidden="true" />
