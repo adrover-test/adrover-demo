@@ -73,7 +73,18 @@ export function Layout({
       </a>
       {isPortal ? (
         <header className="portal-topbar wrap">
-          <Logo />
+          <a
+            className="logo nav-image-logo"
+            href="index.html"
+            aria-label="AdRover home"
+          >
+            <img
+              src="assets/adrover-nav-logo.png"
+              alt=""
+              width="1873"
+              height="550"
+            />
+          </a>
           <div className="portal-topbar-info">
             <span className="portal-topbar-badge">
               <span aria-hidden="true" />

@@ -202,7 +202,7 @@ export function ClientViewAd() {
       />
       <div className="dashboard-content">
         <a className="dashboard-profile-link" href="advertisements.html">
-          Back to my advertisements
+          ← Back to my advertisements
         </a>
         {!ad && <h1>Campaign details</h1>}
         {campaign.loading && <p role="status">Loading your campaign...</p>}
@@ -232,7 +232,7 @@ export function ClientViewAd() {
               </div>
               <button
                 type="button"
-                className="button ghost small"
+                className="button dark small"
                 onClick={downloadReport}
               >
                 Download report
@@ -372,7 +372,19 @@ export function ClientViewAd() {
             {uploadStatus && <p role="status">{uploadStatus}</p>}
             <section className="view-ad-top-grid">
               <article className="dashboard-panel view-ad-summary">
-                <h2>Campaign overview</h2>
+                <div className="dashboard-panel-heading">
+                  <h2>Campaign overview</h2>
+                </div>
+                <div className="view-ad-summary-progress">
+                  <strong>Delivered plays</strong>
+                  <span>
+                    {numberFormat.format(ad.plays)} / {numberFormat.format(ad.target)} delivered plays
+                  </span>
+                  <progress
+                    max={Math.max(ad.target, 1)}
+                    value={Math.min(ad.plays, ad.target)}
+                  />
+                </div>
                 <dl className="view-ad-meta">
                   <div>
                     <dt>Delivered plays</dt>
@@ -405,10 +417,12 @@ export function ClientViewAd() {
                     <dd>{moneyFormat.format(ad.paidAmount)}</dd>
                   </div>
                 </dl>
-                <p>{ad.note}</p>
+                <p className="view-ad-summary-note">{ad.note}</p>
               </article>
               <aside className="dashboard-panel view-ad-creative">
-                <h2>Your creative</h2>
+                <div className="dashboard-panel-heading">
+                  <h2>Your creative</h2>
+                </div>
                 {creative.loading && (
                   <p role="status">Loading your creative...</p>
                 )}
@@ -471,8 +485,8 @@ export function ClientViewAd() {
                     local time.
                   </p>
                 </div>
-                <label>
-                  Playback date (UTC)
+                <label className="playback-date-chip">
+                  <span>Playback date (UTC)</span>
                   <input
                     type="date"
                     value={date}
