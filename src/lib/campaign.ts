@@ -3,6 +3,7 @@ export type VehicleType = (typeof supportedTypes)[number];
 export const cabCountOptions = [10, 20, 30] as const;
 export const minimumCampaignDays = 7;
 export const minimumDailyPlays = 1000;
+export const dailyPlaysStep = 1000;
 export type Estimate = {
   vehicles: number;
   days: number;
@@ -41,7 +42,7 @@ export function isValidCampaignDays(value: string | number | null): boolean {
 }
 
 export function isValidDailyPlays(value: string | number | null): boolean {
-  return isPositiveInteger(value) && Number(value) >= minimumDailyPlays;
+  return isPositiveInteger(value) && Number(value) >= minimumDailyPlays && Number(value) % dailyPlaysStep === 0;
 }
 
 export function calculate(
@@ -49,6 +50,7 @@ export function calculate(
   days: string | number | null,
   dailyPlays: string | number | null,
   type: unknown,
+  allowLegacyDailyPlays = false,
 ): Calculation {
   if (!isVehicleType(type))
     return {
@@ -65,11 +67,13 @@ export function calculate(
       ok: false,
       error: `Campaign duration must be at least ${minimumCampaignDays} days.`,
     };
-  if (!isValidDailyPlays(dailyPlays))
+  if (!isPositiveInteger(dailyPlays) || Number(dailyPlays) < minimumDailyPlays)
     return {
       ok: false,
       error: `Plays per day must be at least ${numberFormat.format(minimumDailyPlays)}.`,
     };
+  if (!allowLegacyDailyPlays && !isValidDailyPlays(dailyPlays))
+    return { ok: false, error: "Plays per day must be in multiples of 1,000." };
   const vehicleCount = Number(vehicles);
   const duration = Number(days);
   const daily = Number(dailyPlays);
@@ -117,6 +121,7 @@ export function readCampaign(search: string): Calculation | null {
     params.get("days"),
     params.get("dailyPlays"),
     params.get("type"),
+    true,
   );
 }
 
@@ -129,6 +134,9 @@ export function campaignQuery(estimate: Estimate): string {
   }).toString();
 }
 
-export function campaignDescription(estimate: Estimate): string {
-  return `${numberFormat.format(estimate.dailyPlays)} plays per day × ${numberFormat.format(estimate.days)} days = ${numberFormat.format(estimate.plays)} estimated 30-second plays; ${moneyFormat.format(estimate.cost)} at ₹0.30 per play. Requested fleet: ${numberFormat.format(estimate.vehicles)} cabs. Taxes and final placement details apply at checkout.`;
+export function campaignDescription(estimate: Estimate, includeVehicles = true): string {
+  const fleet = includeVehicles
+    ? ` Requested fleet: ${numberFormat.format(estimate.vehicles)} cabs.`
+    : "";
+  return `${numberFormat.format(estimate.dailyPlays)} plays per day × ${numberFormat.format(estimate.days)} days = ${numberFormat.format(estimate.plays)} estimated 30-second plays; ${moneyFormat.format(estimate.cost)} at ₹0.30 per play.${fleet} Taxes and final placement details apply at checkout.`;
 }

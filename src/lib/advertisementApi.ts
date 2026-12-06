@@ -1,4 +1,4 @@
-import { getClientToken } from "./clientAuth";
+import { clearClientTokens, getClientToken } from "./clientAuth";
 import { readSchedulingState, type SchedulingState } from "./scheduling";
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? "https://localhost:7100")
@@ -21,6 +21,17 @@ type CreateAdvertisementRequest = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function redirectToLoginOnExpiredSession() {
+  clearClientTokens();
+  sessionStorage.removeItem("adrover-demo-session");
+  const pathname = window.location.pathname.split("/").pop() ?? "dashboard.html";
+  if (pathname === "login.html") return;
+  const query = window.location.search;
+  const hash = window.location.hash;
+  const next = `${pathname}${query}${hash}`;
+  window.location.replace(`login.html?next=${encodeURIComponent(next)}`);
 }
 
 export async function send(path: string, init: RequestInit): Promise<unknown> {
@@ -79,12 +90,13 @@ export async function send(path: string, init: RequestInit): Promise<unknown> {
     )
       ? fallback
       : message;
-  if (!response.ok)
-    throw new Error(
-      response.status === 401 || response.status === 403
-        ? fallback
-        : clientMessage,
-    );
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      redirectToLoginOnExpiredSession();
+      throw new Error(fallback);
+    }
+    throw new Error(clientMessage);
+  }
   if (!isRecord(body) || body.success !== true) {
     throw new Error(
       clientMessage === fallback

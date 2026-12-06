@@ -17,6 +17,7 @@ import { requireDemoSession } from "./lib/portal";
 import { requireAdminSession } from "./lib/admin";
 import { AdminLogin } from "./pages/AdminLogin";
 import { AdminPortal } from "./pages/AdminPortal";
+import { currentPageFilename } from "./lib/pageRoutes";
 import "./styles.css";
 
 const pages = {
@@ -36,7 +37,7 @@ const pages = {
   "admin.html": AdminPortal,
 };
 
-const filename = window.location.pathname.split("/").pop() || "index.html";
+const filename = currentPageFilename("index.html");
 const redirectingToAdminLogin = requireAdminSession(
   filename,
   window.location.search,

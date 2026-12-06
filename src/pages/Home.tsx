@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { currentPageFragment } from "../lib/pageRoutes";
 
 function LandingIcon({
   kind,
@@ -333,10 +334,10 @@ export function Home() {
               opportunities.
             </p>
             <div className="landing-actions">
-              <a className="button yellow" href="#upload">
+              <a className="button yellow" href={currentPageFragment("#upload")}>
                 Start Campaign
               </a>
-              <a className="landing-text-link" href="#upload">
+              <a className="landing-text-link" href={currentPageFragment("#upload")}>
                 See how it works{" "}
                 <span className="play-outline" aria-hidden="true">
                   ▶
@@ -450,11 +451,6 @@ export function Home() {
               Request a callback
             </a>
           </div>
-          <p className="upload-disclaimer">
-            The illustrations above are not screen recordings. This website
-            preview does not accept payments or confirm campaign bookings.
-            Contact us to discuss your campaign.
-          </p>
           <div
             className="service-strip"
             id="services"

@@ -34,7 +34,7 @@ export function Dashboard() {
     .slice(0, 4);
 
   return (
-    <section className="wrap dashboard-page">
+    <section className="wrap dashboard-page dashboard-overview-page">
       <PortalSidebar
         activeSection={activeSection}
         currentPage="dashboard"

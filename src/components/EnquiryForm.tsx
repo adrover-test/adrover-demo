@@ -65,6 +65,10 @@ export function EnquiryForm() {
   const [incoming] = useState(() => readCampaign(window.location.search));
   const estimate = incoming?.ok ? incoming.estimate : null;
   const format = estimate?.type ?? "Cabs";
+  const estimateMessage = estimate
+    ? `Campaign estimate: ${campaignDescription(estimate, false)}`
+    : "";
+  const messageLimit = 2000 - (estimateMessage ? estimateMessage.length + 2 : 0);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -83,6 +87,7 @@ export function EnquiryForm() {
     }
     setError("");
     setStatus("");
+    const message = [estimateMessage, value("message")].filter(Boolean).join("\n\n");
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     if (
       submitter instanceof HTMLButtonElement &&
@@ -96,7 +101,7 @@ export function EnquiryForm() {
           email: value("email"),
           phone: value("phone"),
           goal: value("goal"),
-          message: value("message"),
+          message,
           createdAt: new Date().toISOString(),
         });
         setStatus(
@@ -121,7 +126,7 @@ export function EnquiryForm() {
         email: value("email"),
         phone: value("phone"),
         goal: value("goal"),
-        message: value("message"),
+        message,
         format,
       });
       form.reset();
@@ -141,10 +146,10 @@ export function EnquiryForm() {
     <form className="enquiry-form" id="enquiry-form" onSubmit={saveDraft}>
       <div className="eyebrow">Prepare your campaign enquiry</div>
       <h2>Start with the essentials.</h2>
-      <p className="fine">Send your enquiry directly to the Adrover API.</p>
+      <p className="fine">Send your enquiry to the Adrover team.</p>
       <div id="incoming-campaign" className="summary-box" hidden={!estimate}>
         {estimate &&
-          `From your illustrative estimate: ${campaignDescription(estimate)} Format: ${format}. Not a quote.`}
+          `Your estimate: ${campaignDescription(estimate, false)} This estimate will be included in your enquiry; it is not a quote.`}
       </div>
       <p
         id="incoming-error"
@@ -217,7 +222,7 @@ export function EnquiryForm() {
           <textarea
             id="campaign-message"
             name="message"
-            maxLength={2000}
+            maxLength={messageLimit}
             placeholder="Preferred dates, areas, budget or your creative idea."
           />
         </div>

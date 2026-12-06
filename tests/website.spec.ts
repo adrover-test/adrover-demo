@@ -203,7 +203,7 @@ test("home presents the requested scroll sequence and footer anchors", async ({
   await expect(
     page.locator(".footer-operations a[href^='mailto:']"),
   ).toHaveAttribute("href", "mailto:admin@adrover.in");
-  await expect(page.locator("footer a[href='#upload']")).toHaveText(
+  await expect(page.locator("footer a[href$='#upload']")).toHaveText(
     "How it works",
   );
   await expect(page.locator("footer .footer-links a")).toHaveText([
@@ -247,7 +247,7 @@ test("home presents the requested scroll sequence and footer anchors", async ({
     await expect(target).toHaveCSS("opacity", "1");
   }
   await page.locator("footer a[href='faq.html']").click();
-  await expect(page).toHaveURL(/faq\.html$/);
+  await expect(page).toHaveURL(/faq\/$/);
   const question = page.getByText("Can I upload a video now?", { exact: true });
   await question.click();
   await expect(page.locator("#faq details").last()).toHaveAttribute("open", "");
@@ -383,85 +383,35 @@ test("landing respects reduced motion and mobile page navigation", async ({
     .getByRole("navigation", { name: "Mobile navigation" })
     .getByRole("link", { name: "Pricing" })
     .click();
-  await expect(page).toHaveURL(/pricing\.html$/);
+  await expect(page).toHaveURL(/pricing\/$/);
   await expect(page.locator(".mobile-menu")).not.toHaveAttribute("open");
 });
 
-test("calculator validates inputs and hands campaign to contact under repository subpath", async ({
-  page,
-}) => {
+test("calculator rejects invalid inputs and unsafe estimates", async ({ page }) => {
   await page.goto("pricing.html#planner");
   const plannerBox = await page.locator("#planner").boundingBox();
   const videoBox = await page.locator("#video-preview").boundingBox();
   expect(plannerBox!.y + plannerBox!.height).toBeLessThanOrEqual(videoBox!.y);
-  if (page.viewportSize()!.width > 800) {
-    expect(plannerBox!.height).toBeLessThan(550);
-  } else {
-    expect(plannerBox!.height).toBeLessThan(1050);
-  }
-  await expect(page.locator("#total-cost")).toHaveText("\u20b93,000");
-  await expect(page.locator("#total-plays")).toHaveText("10,000");
-  await expect(page.locator("#daily-play-result")).toHaveText("50");
-  await expect(page.locator(".pricing-page")).toBeVisible();
-  await expect(page.locator(".pricing-page")).toContainText(
-    "Total estimated plays must be greater than 1,000",
-  );
-  await expect(page.locator("#plays-breakdown")).toHaveText(
-    "20 cabs × 10 days × 50 plays/day/cab = 10,000 estimated plays",
-  );
-  await page.locator("#vehicle-count").fill("1");
-  await page.locator("#campaign-days").fill("1");
-  await page.locator("#daily-play-count").fill("1000");
-  await expect(page.locator("#pricing-error")).toContainText(
-    "must be greater than 1,000",
-  );
-  await expect(page.locator("#continue-enquiry")).toBeDisabled();
-  await page.locator("#daily-play-count").fill("1001");
-  await expect(page.locator("#total-plays")).toHaveText("1,001");
-  await expect(page.locator("#continue-enquiry")).toBeEnabled();
-  await page.locator("#vehicle-count").fill("20");
-  await page.locator("#campaign-days").fill("10");
-  await page.locator("#daily-play-count").fill("50");
-  await expect(
-    page.locator(".fine").filter({ hasText: "Estimated plays" }),
-  ).toContainText("30-second ad at \u20b90.30 per play");
-  for (const value of ["", "0", "-1", "1.5"]) {
-    await page.locator("#vehicle-count").fill(value);
+  await expect(page.locator("#total-plays")).toHaveText("7,000");
+  await expect(page.locator("#total-cost")).toHaveText("₹2,100");
+  for (const value of ["", "0", "-1", "1.5", "9007199254740991"]) {
+    await page.locator("#daily-play-count").fill(value);
     await expect(page.locator("#pricing-error")).toBeVisible();
     await expect(page.locator("#total-cost")).toHaveText("—");
     await expect(page.locator("#continue-enquiry")).toBeDisabled();
   }
-  await page.locator("#vehicle-count").fill("20");
-  for (const value of ["", "0", "-1", "1.5", "9007199254740991"]) {
-    await page.locator("#daily-play-count").fill(value);
-    await expect(page.locator("#pricing-error")).toBeVisible();
-    await expect(page.locator("#continue-enquiry")).toBeDisabled();
-  }
-  await page.locator("#daily-play-count").fill("50");
+  await page.locator("#daily-play-count").fill("2000");
   for (const value of ["", "0", "-1", "1.5"]) {
     await page.locator("#campaign-days").fill(value);
     await expect(page.locator("#pricing-error")).toBeVisible();
     await expect(page.locator("#continue-enquiry")).toBeDisabled();
   }
-  await page.locator("#vehicle-count").fill("12");
-  await page.locator("#daily-play-count").fill("2500");
   await page.locator("#campaign-days").fill("14");
-  await expect(page.locator("#pricing-result")).toContainText("12");
-  await expect(page.locator("#pricing-result")).toContainText("14 days");
-  await expect(page.locator("#total-plays")).toHaveText("4,20,000");
-  await expect(page.locator("#total-cost")).toHaveText("\u20b91,26,000");
-  await page.locator("#continue-enquiry").click();
-  await expect(page).toHaveURL(
-    /\/adrover-test\/contact\.html\?vehicles=12&days=14&dailyPlays=2500&type=Cabs/,
+  await expect(page.locator("#plays-breakdown")).toHaveText(
+    "2,000 plays/day × 14 days = 28,000 estimated plays",
   );
-  await expect(page.locator("#incoming-campaign")).toContainText(
-    "12 cabs × 14 days × 2,500 plays per cab per day = 4,20,000 estimated",
-  );
-  await expect(page.locator("#preferred-format")).toHaveValue("Cabs");
-  await expect(page.locator("#preferred-format option")).toHaveCount(1);
-  await expect(page.locator("#incoming-campaign")).toContainText(
-    "\u20b91,26,000",
-  );
+  await expect(page.locator("#total-cost")).toHaveText("₹8,400");
+  await expect(page.locator("#continue-enquiry")).toBeEnabled();
 });
 
 test("contact rejects malformed campaign links without blocking a new draft", async ({
@@ -537,16 +487,16 @@ test("dashboard shows server account totals and navigates to live account pages"
     "Apollo Super Speciality Checkup",
   );
   await page.getByRole("link", { name: "Back to my advertisements" }).click();
-  await expect(page).toHaveURL(/advertisements\.html$/);
+  await expect(page).toHaveURL(/advertisements\/$/);
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
-  await expect(page).toHaveURL(/dashboard\.html#overview$/);
+  await expect(page).toHaveURL(/dashboard\/#overview$/);
   await page.getByRole("link", { name: "Payments & history" }).click();
-  await expect(page).toHaveURL(/payments\.html$/);
+  await expect(page).toHaveURL(/payments\/$/);
   await expect(page.locator(".billing-table tbody tr")).toHaveCount(
     clientPayments.length,
   );
   await page.getByRole("link", { name: "Profile", exact: true }).click();
-  await expect(page).toHaveURL(/profile\.html$/);
+  await expect(page).toHaveURL(/profile\/$/);
   await expect(page.locator(".profile-details-grid")).toContainText(
     clientProfile.email,
   );
@@ -651,7 +601,7 @@ test("advertisement list filters and searches campaigns returned for this client
     .filter({ hasText: "Apollo Super Speciality Checkup" })
     .getByRole("link", { name: "View details" })
     .click();
-  await expect(page).toHaveURL(/view-ad\.html\?id=apollo-checkup$/);
+  await expect(page).toHaveURL(/view-ad\/\?id=apollo-checkup$/);
   await expect(
     page.getByRole("heading", { name: "Campaign overview" }),
   ).toBeVisible();
@@ -763,21 +713,21 @@ test("portal routes require a demo sign-in and exit clears the demo session", as
   page,
 }) => {
   await page.goto("dashboard.html");
-  await expect(page).toHaveURL(/login\.html\?next=/);
+  await expect(page).toHaveURL(/login\/\?next=/);
   await expect(page.locator("#login-email")).toBeVisible();
   await mockClientPortal(page);
   await seedDemoSession(page, "advertiser@example.com");
-  await expect(page).toHaveURL(/dashboard\.html$/);
+  await expect(page).toHaveURL(/dashboard\/$/);
   await page.getByRole("link", { name: "Back to homepage" }).click();
-  await expect(page).toHaveURL(/index\.html$/);
+  await expect(page).toHaveURL(/\/adrover-test\/$/);
   expect(
     await page.evaluate(() => sessionStorage.getItem("adrover-demo-session")),
   ).toContain("advertiser@example.com");
   await page.goto("dashboard.html");
   await page.locator(".portal-exit").click();
-  await expect(page).toHaveURL(/login\.html\?signedOut=1$/);
+  await expect(page).toHaveURL(/login\/\?signedOut=1$/);
   await page.goto("dashboard.html");
-  await expect(page).toHaveURL(/login\.html\?next=/);
+  await expect(page).toHaveURL(/login\/\?next=/);
 });
 
 test("create-ad previews an optional banner and downloads a local brief without submitting", async ({

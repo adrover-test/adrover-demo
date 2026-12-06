@@ -8,37 +8,49 @@ import {
   supportedTypes,
 } from "../src/lib/campaign";
 
-test("campaign estimate multiplies cabs, days and daily plays at 30 paise", () => {
-  const result = calculate(20, 10, 50, "Cabs");
+test("campaign estimate multiplies days and daily plays at 30 paise", () => {
+  const result = calculate(20, 10, 2000, "Cabs");
   expect(result).toEqual({
     ok: true,
     estimate: {
       vehicles: 20,
       days: 10,
-      dailyPlays: 50,
+      dailyPlays: 2000,
       type: "Cabs",
-      plays: 10_000,
-      cost: 3_000,
+      plays: 20_000,
+      cost: 6_000,
     },
   });
-  if (!result.ok) return;
+  if (!result.ok) throw new Error("Expected a valid estimate");
   expect(campaignDescription(result.estimate)).toContain(
-    "20 cabs × 10 days × 50 plays per cab per day = 10,000 estimated 30-second plays",
+    "2,000 plays per day × 10 days = 20,000 estimated 30-second plays",
   );
   expect(campaignDescription(result.estimate)).toContain(
-    "₹3,000 at ₹0.30 per play",
+    "₹6,000 at ₹0.30 per play",
   );
   expect(readCampaign(`?${campaignQuery(result.estimate)}`)).toEqual(result);
 });
 
-test("total estimated plays must be greater than 1,000", () => {
-  expect(calculate(1, 1, 1000, "Cabs")).toMatchObject({
+test("daily plays must be at least 1,000 and in increments of 1,000", () => {
+  expect(calculate(10, 7, 999, "Cabs")).toMatchObject({
     ok: false,
-    error: "Total estimated plays must be greater than 1,000.",
+    error: expect.stringContaining("at least 1,000"),
   });
-  expect(calculate(1, 1, 1001, "Cabs")).toMatchObject({
+  expect(calculate(10, 7, 2500, "Cabs")).toMatchObject({
+    ok: false,
+    error: expect.stringContaining("multiples of 1,000"),
+  });
+  expect(calculate(10, 7, 2000, "Cabs")).toMatchObject({
     ok: true,
-    estimate: { plays: 1001, cost: 300.3 },
+    estimate: { plays: 14000, cost: 4200 },
+  });
+  expect(calculate(10, 7, 2500, "Cabs", true)).toMatchObject({
+    ok: true,
+    estimate: { plays: 17500, cost: 5250 },
+  });
+  expect(readCampaign("?vehicles=10&days=7&dailyPlays=2500&type=Cabs")).toMatchObject({
+    ok: true,
+    estimate: { plays: 17500, cost: 5250 },
   });
 });
 
@@ -68,18 +80,15 @@ test("rejects invalid numbers and unsafe estimates", () => {
     Number.MAX_SAFE_INTEGER + 1,
   ];
   for (const value of invalid) {
-    expect(calculate(value, 10, 50, "Cabs").ok).toBe(false);
-    expect(calculate(20, value, 50, "Cabs").ok).toBe(false);
+    expect(calculate(value, 10, 2000, "Cabs").ok).toBe(false);
+    expect(calculate(20, value, 2000, "Cabs").ok).toBe(false);
     expect(calculate(20, 10, value, "Cabs").ok).toBe(false);
   }
-  expect(calculate(Number.MAX_SAFE_INTEGER, 1, 1, "Cabs")).toMatchObject({
+  expect(calculate(10, 7, 9007199254740000, "Cabs")).toMatchObject({
     ok: false,
     error: expect.stringContaining("too large"),
   });
-  const maximumPlays = Math.floor(Number.MAX_SAFE_INTEGER / 30);
-  expect(calculate(1, 1, maximumPlays, "Cabs").ok).toBe(true);
-  expect(calculate(1, 1, maximumPlays + 1, "Cabs").ok).toBe(false);
-  expect(calculate(20, 10, 50, "Train").ok).toBe(false);
+  expect(calculate(20, 10, 2000, "Train").ok).toBe(false);
 });
 
 test("reads only valid current campaign links", () => {

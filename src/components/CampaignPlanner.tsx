@@ -1,8 +1,7 @@
 import {
-  cabCountOptions,
   calculate,
   campaignQuery,
-  isSupportedCabCount,
+  dailyPlaysStep,
   isValidCampaignDays,
   isValidDailyPlays,
   minimumCampaignDays,
@@ -41,9 +40,9 @@ export function CampaignPlanner({
     if (onSelectionChange) onSelectionChange(next);
     else setLocalSelection(next);
   }
-  const setVehicles = (vehicles: string) => update({ vehicles });
   const setDays = (days: string) => update({ days });
   const setDailyPlays = (dailyPlays: string) => update({ dailyPlays });
+  const validPlays = isValidDailyPlays(dailyPlays);
   const result = calculate(vehicles, days, dailyPlays, "Cabs");
   const estimate = result.ok ? result.estimate : null;
 
@@ -113,39 +112,6 @@ export function CampaignPlanner({
         <div className="cab-config">
           <div className="cab-config-heading">
             <h3>Campaign details</h3>
-            <span>Cabs only</span>
-          </div>
-          <div className="cab-config-row">
-            <div className="cab-count-label">
-              <span className="cab-count-icon" aria-hidden="true">
-                <svg
-                  viewBox="0 0 32 32"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="m7 14 3-7h12l3 7M5 14h22v11H5zM12 7V4h8v3" />
-                  <path d="M8 25v4m16-4v4M9 19h3m8 0h3M14 23h4" />
-                </svg>
-              </span>
-              <div>
-                <label htmlFor="vehicle-count">Number of Cabs</label>
-                <p id="cabs-guidance">Choose 10, 20, or 30 cabs.</p>
-              </div>
-            </div>
-            <select
-              id="vehicle-count"
-              value={vehicles}
-              onChange={(event) => setVehicles(event.target.value)}
-              aria-invalid={!isSupportedCabCount(vehicles)}
-              aria-describedby="cabs-guidance pricing-error"
-            >
-              {cabCountOptions.map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </select>
           </div>
           <div className="cab-config-row">
             <div className="cab-count-label">
@@ -162,8 +128,8 @@ export function CampaignPlanner({
               <div>
                 <label htmlFor="daily-play-count">Plays per Day</label>
                 <p id="plays-guidance">
-                  Minimum {numberFormat.format(minimumDailyPlays)} plays/day.
-                  Each play is 30 seconds.
+                  Choose at least {numberFormat.format(minimumDailyPlays)} plays/day
+                  in increments of {numberFormat.format(dailyPlaysStep)}. Each play is 30 seconds.
                 </p>
               </div>
             </div>
@@ -171,10 +137,10 @@ export function CampaignPlanner({
               id="daily-play-count"
               type="number"
               min={minimumDailyPlays}
-              step="1"
+              step={dailyPlaysStep}
               value={dailyPlays}
               onChange={(event) => setDailyPlays(event.target.value)}
-              aria-invalid={!isValidDailyPlays(dailyPlays)}
+              aria-invalid={!validPlays}
               aria-describedby="plays-guidance pricing-error"
             />
           </div>
@@ -227,14 +193,6 @@ export function CampaignPlanner({
             aria-atomic="true"
           >
             <dl className="cab-cost-details">
-              <div>
-                <dt>Number of Cabs</dt>
-                <dd>
-                  {isSupportedCabCount(vehicles)
-                    ? numberFormat.format(Number(vehicles))
-                    : "—"}
-                </dd>
-              </div>
               <div>
                 <dt>Plays per Day</dt>
                 <dd id="daily-play-result">
@@ -290,14 +248,9 @@ export function CampaignPlanner({
         </aside>
       </div>
       <p className="fine">
-        Planning uses a 10-hour operating day. Daily allocation begins on the
-        inclusive start date; available slots may use a house ad after
-        completion. Scheduling and delivery are subject to confirmation.
-      </p>
-      <p className="fine">
-        Estimated plays = plays per day × campaign days; cabs do not affect the
-        estimate. Each 30-second play costs ₹0.30. Minimums: 1,000 plays per day
-        and 7 days. Taxes and final placement details apply at checkout.
+        Your estimate is based on plays per day and campaign duration at ₹0.30
+        per 30-second play. Taxes are additional. Screen availability, placement
+        and scheduling are subject to confirmation.
       </p>
     </section>
   );

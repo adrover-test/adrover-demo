@@ -8,11 +8,10 @@ import { AdvertiserRegistration } from "./AdvertiserRegistration";
 import { isCampaignLocked } from "../lib/scheduling";
 import { SchedulingStatus } from "./SchedulingStatus";
 
-type DraftStep = "creative" | "plan" | "review" | "payment";
+type DraftStep = "creative" | "review" | "payment";
 
 const steps: { id: DraftStep; label: string }[] = [
   { id: "creative", label: "Creative" },
-  { id: "plan", label: "Plan" },
   { id: "review", label: "Review" },
   { id: "payment", label: "Payment" },
 ];
@@ -67,20 +66,12 @@ function getNextStep(draft: RegistrationDraft) {
       complete: false,
     };
   }
-  if (draft.progress.step === "review") {
-    return {
-      current: "review" as DraftStep,
-      title: "Review campaign details",
-      description: "Confirm your requested start date and campaign terms.",
-      action: "Continue review",
-      complete: false,
-    };
-  }
   return {
-    current: "plan" as DraftStep,
-    title: "Choose your campaign plan",
-    description: "Set the campaign length, daily plays and requested cabs.",
-    action: "Continue setup",
+    current: "review" as DraftStep,
+    title: "Review campaign details",
+    description:
+      "Check your campaign settings, requested start date and terms.",
+    action: "Continue review",
     complete: false,
   };
 }
@@ -192,7 +183,7 @@ export function SavedRegistrations({
               to it later.
             </p>
           </div>
-          <a className="button yellow small" href="register.html">
+          <a className="button yellow small" href="register/">
             Create a campaign
           </a>
         </div>

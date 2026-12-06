@@ -5,6 +5,12 @@
   height: auto;
 }
 
+.drv-picker .nav-image-logo img {
+  padding: 8px;
+  border-radius: 8px;
+  background: #101814;
+}
+
 @media (max-width: 700px) {
   .nav .nav-image-logo img {
     width: 150px;

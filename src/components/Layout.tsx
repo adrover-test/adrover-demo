@@ -1,6 +1,7 @@
 import { useLayoutEffect, type ReactNode } from "react";
 import { endDemoSession } from "../lib/portal";
 import { endAdminSession } from "../lib/admin";
+import { currentPageFragment } from "../lib/pageRoutes";
 import { AdPageEntrance } from "./AdPageEntrance";
 import { HomeAssistant } from "./HomeAssistant";
 import { BrandLogo } from "./BrandLogo";
@@ -9,7 +10,7 @@ import "./NavigationLogo.css";
 const navigation = [
   ["index.html", "Home"],
   ["pricing.html", "Pricing"],
-  ["register.html", "Register"],
+  ["register/", "Register"],
   ["contact.html", "Contact us"],
   ["login.html", "Log in"],
 ] as const;
@@ -54,7 +55,12 @@ export function Layout({
           : undefined
       }
       href={href}
-      aria-current={currentPage === href ? "page" : undefined}
+      aria-current={
+        currentPage === href ||
+        (currentPage === "register.html" && href === "register/")
+          ? "page"
+          : undefined
+      }
     >
       {label}
     </a>
@@ -62,12 +68,23 @@ export function Layout({
   return (
     <>
       <AdPageEntrance />
-      <a className="skip" href="#main">
+      <a className="skip" href={currentPageFragment("#main")}>
         Skip to content
       </a>
       {isPortal ? (
         <header className="portal-topbar wrap">
-          <Logo />
+          <a
+            className="logo nav-image-logo"
+            href="index.html"
+            aria-label="AdRover home"
+          >
+            <img
+              src="assets/adrover-nav-logo.png"
+              alt=""
+              width="1873"
+              height="550"
+            />
+          </a>
           <div className="portal-topbar-info">
             <span className="portal-topbar-badge">
               <span aria-hidden="true" />
@@ -180,7 +197,7 @@ export function Layout({
               >
                 FAQ
               </a>
-              <a href={isLanding ? "#upload" : "index.html#upload"}>
+              <a href={isLanding ? currentPageFragment("#upload") : "index.html#upload"}>
                 How it works
               </a>
               <a href="contact.html">Contact us</a>
@@ -219,12 +236,6 @@ export function Layout({
           </div>
           <div className="footer-bottom">
             <span>&copy; 2026 Adrover. All rights reserved.</span>
-            <span>
-              Design preview &middot;{" "}
-              <a href="contact.html#launch-notes">
-                Contact details, Privacy and Terms: pending confirmation
-              </a>
-            </span>
           </div>
         </div>
       </footer>

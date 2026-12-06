@@ -1,3 +1,4 @@
+import { currentPageFragment } from "../lib/pageRoutes";
 import { api, type AdStatus } from "./api";
 import { useI18n } from "./i18n";
 import {
@@ -118,7 +119,7 @@ export function Home() {
         title={t("dashboard:greeting", { name: profile.name })}
         subtitle={t("dashboard:subtitle")}
         actions={
-          <a className="button yellow small" href="#/report">
+          <a className="button yellow small" href={currentPageFragment("#/report")}>
             {t("dashboard:quick.report")}
           </a>
         }
@@ -192,7 +193,7 @@ export function Home() {
                       : t("dashboard:today.noNext")}
                   </p>
                 </div>
-                <a className="button yellow small" href="#/ads">
+                <a className="button yellow small" href={currentPageFragment("#/ads")}>
                   {t("dashboard:quick.today")}
                 </a>
               </div>
@@ -243,7 +244,7 @@ export function Home() {
                       })
                     : t("dashboard:device.neverSynced")}
                 </span>
-                <a href="#/ads">{t("dashboard:table.all")}</a>
+                <a href={currentPageFragment("#/ads")}>{t("dashboard:table.all")}</a>
               </div>
             </section>
 
@@ -254,7 +255,7 @@ export function Home() {
                 </span>
                 <h2>{t("dashboard:bottom.paymentsTitle")}</h2>
                 <p>{t("dashboard:bottom.paymentsText")}</p>
-                <a className="dashboard-profile-link" href="#/earnings">
+                <a className="dashboard-profile-link" href={currentPageFragment("#/earnings")}>
                   {t("dashboard:bottom.paymentsLink")}
                 </a>
               </section>
@@ -267,7 +268,7 @@ export function Home() {
                 <span className="dashboard-profile-foot">
                   {t("dashboard:bottom.profileText")}
                 </span>
-                <a className="dashboard-profile-link" href="#/profile">
+                <a className="dashboard-profile-link" href={currentPageFragment("#/profile")}>
                   {t("dashboard:bottom.profileLink")}
                 </a>
               </section>

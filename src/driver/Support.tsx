@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { currentPageFragment } from "../lib/pageRoutes";
 import { api, ApiError, type IssueCategory, type IssueStatus } from "./api";
 import { useI18n } from "./i18n";
 import {
@@ -102,7 +103,7 @@ export function ReportIssue({ adId }: { adId: string }) {
           <div className="drv-actions">
             <a
               className="button yellow"
-              href={`#/issues/${encodeURIComponent(ticket.id)}`}
+              href={currentPageFragment(`#/issues/${encodeURIComponent(ticket.id)}`)}
             >
               {t("support:report.viewTicket")}
             </a>
@@ -257,7 +258,7 @@ export function MyIssues() {
     <>
       <PageHeading title={t("support:issues.title")} />
       <div className="drv-actions">
-        <a className="button yellow" href="#/report">
+        <a className="button yellow" href={currentPageFragment("#/report")}>
           {t("common:nav.report")}
         </a>
       </div>
@@ -270,7 +271,7 @@ export function MyIssues() {
               <li key={issue.id}>
                 <a
                   className="drv-card drv-card-link"
-                  href={`#/issues/${encodeURIComponent(issue.id)}`}
+                  href={currentPageFragment(`#/issues/${encodeURIComponent(issue.id)}`)}
                 >
                   <div className="drv-row">
                     <strong>
@@ -331,7 +332,7 @@ export function IssueDetailPage({ id }: { id: string }) {
 
   return (
     <>
-      <a className="drv-link" href="#/issues">
+      <a className="drv-link" href={currentPageFragment("#/issues")}>
         ← {t("support:issues.title")}
       </a>
       <Loader state={state}>
@@ -584,10 +585,10 @@ export function Help() {
     <>
       <PageHeading title={t("support:help.title")} />
       <div className="drv-actions">
-        <a className="button yellow" href="#/report">
+        <a className="button yellow" href={currentPageFragment("#/report")}>
           {t("common:nav.report")}
         </a>
-        <a className="button ghost" href="#/issues">
+        <a className="button ghost" href={currentPageFragment("#/issues")}>
           {t("common:nav.issues")}
         </a>
       </div>

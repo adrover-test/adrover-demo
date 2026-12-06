@@ -97,7 +97,7 @@ test("client overview and campaign list show only saved account data", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await page.getByRole("link", { name: "View details", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`view-ad.html\\?id=${campaign.id}`));
+  await expect(page).toHaveURL(new RegExp(`view-ad/\\?id=${campaign.id}`));
 });
 
 test("overview failures remain visible and retry loads real data", async ({

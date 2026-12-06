@@ -6,7 +6,7 @@ export function Pricing() {
   useEffect(() => {
     function redirectRegistration() {
       if (window.location.hash === "#registration")
-        window.location.replace("register.html");
+        window.location.replace("register/");
     }
     redirectRegistration();
     window.addEventListener("hashchange", redirectRegistration);
@@ -20,9 +20,8 @@ export function Pricing() {
           <span className="eyebrow">CAB SCREEN ADVERTISING · HYDERABAD</span>
           <h1>Plan your campaign</h1>
           <p>
-            Choose 10, 20 or 30 cabs, daily plays and campaign duration.
-            Estimate your budget using plays per day × days; cab count does not
-            affect the price.
+            Choose how many times your ad plays each day and how long your
+            campaign runs. Get an estimated budget before you start.
           </p>
         </section>
         <CampaignPlanner />
@@ -35,13 +34,12 @@ export function Pricing() {
         <div className="callout">
           <h3 id="pricing-note-title">Before you book</h3>
           <p>
-            Assumes ₹0.30 per 30-second play. Taxes and final placement details
-            apply at checkout. This website preview does not accept payments or
-            confirm bookings. Confirm availability and creative requirements
-            before booking. Select your video again on Register; preview files
-            are not transferred between pages.
+            Your estimate is not a booking. Taxes and final placement details
+            are confirmed at checkout, and scheduling is subject to availability.
+            When you register your ad, select your video again: files chosen for
+            this preview are not transferred.
           </p>
-          <a className="button" href="register.html">
+          <a className="button" href="register/">
             Register your ad
           </a>
         </div>
