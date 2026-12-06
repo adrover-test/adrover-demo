@@ -1,6 +1,11 @@
 import { getAdminToken } from "./admin";
 
-const baseUrl = (import.meta.env?.VITE_API_BASE_URL ?? "").trim().replace(/\/$/, "");
+const baseUrl = (
+  import.meta.env?.VITE_API_BASE_URL ??
+  (import.meta.env.DEV ? "https://localhost:7100" : "")
+)
+  .trim()
+  .replace(/\/$/, "");
 
 export type RegistrationDraftSummary = {
   id: string;

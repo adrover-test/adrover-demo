@@ -6,7 +6,10 @@ import type {
   Payment,
 } from "../driver/api";
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? "")
+const baseUrl = (
+  import.meta.env.VITE_API_BASE_URL ??
+  (import.meta.env.DEV ? "https://localhost:7100" : "")
+)
   .trim()
   .replace(/\/$/, "");
 const driversRoot = "/api/v1/drivers";

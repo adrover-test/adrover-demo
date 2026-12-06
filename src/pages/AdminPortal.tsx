@@ -529,21 +529,6 @@ export function AdminPortal() {
                   <AdminCharts />
                 </section>
                 <section className="dashboard-panel admin-section">
-                  <div className="dashboard-panel-heading">
-                    <div>
-                      <h2>Ready for review</h2>
-                      <p>
-                        Open each campaign before assigning plays and the total
-                        amount.
-                      </p>
-                    </div>
-                    <a href={adminLink("approvals")} className="text-link">
-                      All approvals
-                    </a>
-                  </div>
-                  {adTable(pending, "No advertisements match this view.", 5)}
-                </section>
-                <section className="dashboard-panel admin-section">
                   <h2>From enquiry to campaign</h2>
                   <ol className="admin-workflow">
                     <li>Review client requirements</li>
@@ -1034,23 +1019,6 @@ export function AdminPortal() {
             )}
             {section === "approvals" && (
               <section className="dashboard-panel">
-                <div className="dashboard-panel-heading">
-                  <div>
-                    <h2>Approval queue</h2>
-                    <p>
-                      {pending.length} pending &middot; Approval does not start
-                      delivery or collect payment.
-                    </p>
-                  </div>
-                </div>
-                {adTable(
-                  allAds.filter(
-                    (entry) =>
-                      (entry.status === "Pending approval" ||
-                        entry.status === "Approved") &&
-                      matches(entry.name, entry.brand, entry.status),
-                  ),
-                )}
                 {hasAdminCampaignApi && <>
                   <h2>Backend campaigns for rejection &amp; refunds</h2>
                   {clientsLoading && <p role="status">Loading campaigns...</p>}
@@ -1080,10 +1048,17 @@ export function AdminPortal() {
                   {liveAd && (
                     <>
                       <section className="dashboard-panel admin-section">
+                        <span className="eyebrow">CAMPAIGN DETAILS</span>
                         <h2>{liveAd.name}</h2>
-                        <p>{liveAd.brand} - {liveAd.area}</p>
-                        <p>Status: {liveAd.status}</p>
-                        <p>Plan amount: {moneyFormat.format(liveAd.amount)} - Paid: {moneyFormat.format(liveAd.paidAmount)}</p>
+                        <p>
+                          {liveAd.brand} · {liveAd.area}
+                        </p>
+                        <p>Campaign status: {liveAd.status}</p>
+                        <p>
+                          Campaign amount: {moneyFormat.format(liveAd.amount)}
+                          {" · "}
+                          Amount paid: {moneyFormat.format(liveAd.paidAmount)}
+                        </p>
                       </section>
                       {(liveAd.status === "Pending approval" || liveAd.status === "Approved" || liveAd.status === "Rejected") &&
                         <CampaignRejection key={liveAd.id} ad={liveAd} onChanged={refreshClients} />}
