@@ -334,7 +334,7 @@ export function Home() {
               opportunities.
             </p>
             <div className="landing-actions">
-              <a className="button yellow" href={currentPageFragment("#upload")}>
+              <a className="button yellow" href="pricing/#planner">
                 Start Campaign
               </a>
               <a className="landing-text-link" href={currentPageFragment("#upload")}>

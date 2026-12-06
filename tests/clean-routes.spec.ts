@@ -52,7 +52,11 @@ test("fragment links stay on the current clean page", async ({ page }) => {
   await page.locator("a.skip").evaluate((link: HTMLAnchorElement) => link.click());
   await expect(page).toHaveURL(/\/pricing\/\?source=test#main$/);
   await page.goto("index.html?source=home");
-  await page.getByRole("link", { name: /^Start Campaign/ }).click();
+  await page.getByRole("link", { name: "Start Campaign" }).click();
+  await expect(page).toHaveURL(/\/adrover-test\/pricing\/#planner$/);
+  await expect(page.locator("#planner")).toBeInViewport();
+  await page.goto("index.html?source=home");
+  await page.getByRole("link", { name: /^See how it works/ }).click();
   await expect(page).toHaveURL(/\/adrover-test\/\?source=home#upload$/);
   await expect(page.locator("#upload")).toBeInViewport();
 });

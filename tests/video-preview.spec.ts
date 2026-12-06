@@ -188,6 +188,12 @@ test("Register saves its campaign with the account and uploads immediately with 
   ).toHaveClass("registration-summary-total");
   await expect(page.locator("#summary-price")).toHaveCSS("font-size", "24px");
   await expect(page.locator(".registration-sidebar select")).toHaveCount(0);
+  const planSelection = page.getByRole("group", { name: "Campaign plan" });
+  await expect(planSelection.locator("#summary-days")).toBeVisible();
+  await expect(planSelection.locator("#summary-daily-plays")).toBeVisible();
+  await page.locator("#summary-daily-plays").fill("2500");
+  await expect(page.locator("#summary-pricing-error")).toContainText("multiples of 1,000");
+  await page.locator("#summary-daily-plays").fill("1000");
   await page.locator("#summary-days").fill("14");
   await expect(page.locator("#summary-price")).toHaveText("₹4,200");
   const input = page.locator("#registration-video");
@@ -235,7 +241,7 @@ test("Register saves its campaign with the account and uploads immediately with 
     mimeType: "video/mp4",
     buffer: Buffer.from(bytes),
   });
-  await expect(page.locator(".registration-source")).toContainText("320 × 180");
+  await expect(page.locator(".registration-source")).toHaveCount(0);
   const preview = page.getByLabel("Live creative preview");
   await expect(preview.locator(".registration-preview-title")).toHaveCount(0);
   await expect(preview.locator(".registration-live-banner")).toHaveCount(0);
@@ -250,17 +256,7 @@ test("Register saves its campaign with the account and uploads immediately with 
     )
     .toBeGreaterThan(0);
   await video.evaluate((node) => (node as HTMLVideoElement).pause());
-  const summaryVideo = page.locator("#campaign-video-preview");
-  await expect(summaryVideo).toHaveAttribute("src", /^blob:/);
-  await expect(summaryVideo).toHaveAttribute("autoplay", "");
-  await expect(summaryVideo).toHaveAttribute("loop", "");
-  await summaryVideo.evaluate((node) => (node as HTMLVideoElement).play());
-  await expect
-    .poll(() =>
-      summaryVideo.evaluate((node) => (node as HTMLVideoElement).currentTime),
-    )
-    .toBeGreaterThan(0);
-  await summaryVideo.evaluate((node) => (node as HTMLVideoElement).pause());
+  await expect(page.locator("#campaign-video-preview")).toHaveCount(0);
   await expect(page.locator(".registration-sidebar")).not.toContainText(
     "Local preview",
   );
@@ -277,6 +273,11 @@ test("Register saves its campaign with the account and uploads immediately with 
       "base64",
     ),
   });
+  const continueButton = page.getByRole("button", { name: /Continue to advertiser details/ });
+  await expect(continueButton).toBeEnabled();
+  await page.locator("#summary-daily-plays").fill("2500");
+  await expect(continueButton).toBeDisabled();
+  await page.locator("#summary-daily-plays").fill("1000");
   await page
     .getByRole("button", { name: /Continue to advertiser details/ })
     .click();

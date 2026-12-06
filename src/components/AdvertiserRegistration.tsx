@@ -592,6 +592,53 @@ export function AdvertiserRegistration({
 
   const activeIndex = visibleSteps.findIndex((entry) => entry.id === step);
 
+  const planFields = (
+    <>
+      <div className={step === "creative" ? "field" : undefined}>
+        <label htmlFor="summary-days">Campaign days (minimum 7)</label>
+        <input
+          id="summary-days"
+          disabled={uploading || paymentStarted || paying}
+          type="number"
+          min={minimumCampaignDays}
+          step="1"
+          value={selection.days}
+          onChange={(event) =>
+            setSelection({ ...selection, days: event.target.value })
+          }
+          aria-describedby="summary-pricing-note summary-pricing-error"
+        />
+      </div>
+      <div className={step === "creative" ? "field" : undefined}>
+        <label htmlFor="summary-daily-plays">
+          Plays per day (in multiples of 1,000)
+        </label>
+        <input
+          id="summary-daily-plays"
+          disabled={uploading || paymentStarted || paying}
+          type="number"
+          min={minimumDailyPlays}
+          step={dailyPlaysStep}
+          value={selection.dailyPlays}
+          onChange={(event) =>
+            setSelection({ ...selection, dailyPlays: event.target.value })
+          }
+          aria-describedby="summary-pricing-note summary-pricing-error"
+        />
+      </div>
+    </>
+  );
+  const planError = (
+    <p
+      id="summary-pricing-error"
+      className="error"
+      role="alert"
+      hidden={calculation.ok}
+    >
+      {!calculation.ok && calculation.error}
+    </p>
+  );
+
   const wizard = (
     <section
       className={
@@ -817,15 +864,34 @@ export function AdvertiserRegistration({
                       </p>
                     )}
                   </div>
-                  {videoFile && (
-                    <div className="registration-source">
+                  <fieldset className="registration-plan-selection">
+                    <legend>Campaign plan</legend>
+                    {planFields}
+                    {planError}
+                  </fieldset>
+                </div>
+                <section
+                  className="registration-live-preview"
+                  aria-label="Live creative preview"
+                >
+                  <div className="registration-live-preview-heading">
+                    <div>
+                      <span>LIVE PREVIEW</span>
+                      <strong>Your ad, on the move.</strong>
+                    </div>
+                    <span className="registration-live-preview-tag">
+                      HYDERABAD
+                    </span>
+                  </div>
+                  <div className="registration-preview-screen">
+                    {videoUrl ? (
                       <video
                         key={videoUrl}
                         src={videoUrl}
                         controls
                         playsInline
                         muted
-                        aria-label="Previously selected campaign video"
+                        aria-label="Live advertisement video preview"
                         onLoadedMetadata={(event) => {
                           const video = event.currentTarget;
                           if (
@@ -852,39 +918,6 @@ export function AdvertiserRegistration({
                             "This video could not be played. Choose another file.",
                           );
                         }}
-                      />
-                      <div className="registration-source-copy">
-                        <span className="registration-asset-label">
-                          SELECTED VIDEO
-                        </span>
-                        <strong>{videoFile.name}</strong>
-                        <span>{videoDetails}</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <section
-                  className="registration-live-preview"
-                  aria-label="Live creative preview"
-                >
-                  <div className="registration-live-preview-heading">
-                    <div>
-                      <span>LIVE PREVIEW</span>
-                      <strong>Your ad, on the move.</strong>
-                    </div>
-                    <span className="registration-live-preview-tag">
-                      HYDERABAD
-                    </span>
-                  </div>
-                  <div className="registration-preview-screen">
-                    {videoUrl ? (
-                      <video
-                        key={videoUrl}
-                        src={videoUrl}
-                        controls
-                        playsInline
-                        muted
-                        aria-label="Live advertisement video preview"
                       />
                     ) : (
                       <p className="registration-empty-video">
@@ -919,6 +952,7 @@ export function AdvertiserRegistration({
                     (!banner && !assetsUploaded) ||
                     !videoDetails ||
                     Boolean(videoError) ||
+                    !plan ||
                     uploading
                   }
                 >
@@ -1264,7 +1298,7 @@ export function AdvertiserRegistration({
           <span className="registration-summary-kicker">YOUR CAMPAIGN</span>
           <h2>{adName || "Your campaign"}</h2>
           <div className="registration-summary-art">
-            {videoUrl ? (
+            {videoUrl && step !== "creative" ? (
               <video
                 id="campaign-video-preview"
                 key={videoUrl}
@@ -1289,41 +1323,7 @@ export function AdvertiserRegistration({
                 {plan ? numberFormat.format(plan.plays) : "—"}
               </strong>
             </div>
-            <div>
-              <label htmlFor="summary-days">Campaign days (minimum 7)</label>
-              <input
-                id="summary-days"
-                disabled={uploading || paymentStarted || paying}
-                type="number"
-                min={minimumCampaignDays}
-                step="1"
-                value={selection.days}
-                onChange={(event) =>
-                  setSelection({ ...selection, days: event.target.value })
-                }
-                aria-describedby="summary-pricing-note summary-pricing-error"
-              />
-            </div>
-            <div>
-              <label htmlFor="summary-daily-plays">
-                Plays per day (in multiples of 1,000)
-              </label>
-              <input
-                id="summary-daily-plays"
-                disabled={uploading || paymentStarted || paying}
-                type="number"
-                min={minimumDailyPlays}
-                step={dailyPlaysStep}
-                value={selection.dailyPlays}
-                onChange={(event) =>
-                  setSelection({
-                    ...selection,
-                    dailyPlays: event.target.value,
-                  })
-                }
-                aria-describedby="summary-pricing-note summary-pricing-error"
-              />
-            </div>
+            {step !== "creative" && planFields}
             <div className="registration-summary-total">
               <span>Plan amount</span>
               <strong role="status" aria-live="polite" id="summary-price">
@@ -1331,14 +1331,7 @@ export function AdvertiserRegistration({
               </strong>
             </div>
           </div>
-          <p
-            id="summary-pricing-error"
-            className="error"
-            role="alert"
-            hidden={calculation.ok}
-          >
-            {!calculation.ok && calculation.error}
-          </p>
+          {step !== "creative" && planError}
           <p>
             Campaign dates and cab availability are confirmed before booking.
           </p>

@@ -236,7 +236,7 @@ test("home presents the requested scroll sequence and footer anchors", async ({
     expect(steps[0].y).toBeLessThan(steps[1].y);
     expect(steps[1].y).toBeLessThan(steps[2].y);
   }
-  await page.getByRole("link", { name: "Start Campaign" }).click();
+  await page.getByRole("link", { name: /^See how it works/ }).click();
   await expect(page.locator("#upload")).toBeInViewport();
   for (const selector of [
     "#upload .landing-section-heading",
@@ -379,6 +379,11 @@ test("landing respects reduced motion and mobile page navigation", async ({
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("index.html");
   await page.getByLabel("Open navigation").click();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Mobile navigation" })
+      .getByRole("link", { name: "Log in" }),
+  ).toHaveCSS("color", "rgb(248, 247, 241)");
   await page
     .getByRole("navigation", { name: "Mobile navigation" })
     .getByRole("link", { name: "Pricing" })
