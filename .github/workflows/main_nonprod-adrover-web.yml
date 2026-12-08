@@ -23,16 +23,31 @@ jobs:
         with:
           node-version: '24.x'
 
-      - name: npm install, build
+      - name: Install locked dependencies and build
+        env:
+          VITE_API_BASE_URL: https://non-prod-adrover-backend-gjhrcsaaa6ddbhay.westus3-01.azurewebsites.net
         run: |
-          npm install
-          npm run build --if-present
-      
+          npm ci
+          npm run build
+
+      - name: Verify production HTML
+        shell: pwsh
+        run: |
+          $pages = Get-ChildItem dist -Filter *.html -Recurse
+          if (-not $pages) { throw 'No built HTML pages found.' }
+          foreach ($page in $pages) {
+            $html = Get-Content $page.FullName -Raw
+            if ($html -match '/src/main\.tsx' -or $html -notmatch '<script\b[^>]*src="[^"]*assets/[^" ]+\.js"') {
+              throw "Unbuilt HTML in deployment: $($page.FullName)"
+            }
+          }
+
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: node-app
-          path: .
+          path: dist
+          if-no-files-found: error
 
   deploy:
     runs-on: ubuntu-latest
