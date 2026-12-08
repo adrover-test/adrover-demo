@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type FormEvent } from "react";
 import type { ClientCampaign } from "../lib/campaignModel";
 import {
   getCampaignRefunds,
+  recordCashRefund,
   rejectAdminCampaign,
 } from "../lib/adminCampaignApi";
 import { useClientResource } from "../lib/useClientResource";
@@ -21,11 +22,14 @@ export function CampaignRejection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [cashNote, setCashNote] = useState("");
+  const [cashConfirmed, setCashConfirmed] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const rejected =
     ad.status === "Rejected" || data?.advertisementStatus === "Rejected";
   const canRetry = data?.refunds.some(
     (refund) =>
+      refund.paymentMethod !== "Cash" &&
       !refund.refundId &&
       (refund.status === "Unknown" ||
         refund.status === "Failed" ||
@@ -33,6 +37,29 @@ export function CampaignRejection({
   );
   const canReject =
     ad.status === "Pending approval" || ad.status === "Approved";
+  const cashPending = data?.refunds.some(
+    (refund) => refund.paymentMethod === "Cash" && refund.status !== "Processed",
+  );
+
+  async function submitCashRefund(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !cashConfirmed || !cashNote.trim()) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await recordCashRefund(ad.id, cashNote.trim());
+      setCashNote("");
+      setCashConfirmed(false);
+      setNotice("Manual cash refund recorded. You can now reject the campaign.");
+      refresh();
+      onChanged();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not record the cash refund.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,8 +101,8 @@ export function CampaignRejection({
         <div>
           <h2>{rejected ? "Rejection & refund status" : "Reject campaign"}</h2>
           <p>
-            Rejecting a paid campaign automatically requests a full refund to
-            its original payment method through Razorpay.
+            Razorpay payments are refunded through Razorpay. Cash must be
+            returned and recorded before rejection.
           </p>
         </div>
       </div>
@@ -107,7 +134,10 @@ export function CampaignRejection({
           {refund.status === "Pending" && (
             <p>Razorpay accepted the refund; processing is not complete.</p>
           )}
-          {refund.status === "Processed" && (
+          {refund.status === "Processed" && refund.paymentMethod === "Cash" && (
+            <p>A SuperAdmin recorded that the cash was returned manually.</p>
+          )}
+          {refund.status === "Processed" && refund.paymentMethod !== "Cash" && (
             <p>
               Razorpay reports this refund as processed. Bank credit timing may
               vary.
@@ -126,6 +156,20 @@ export function CampaignRejection({
           )}
         </article>
       ))}
+      {cashPending && (
+        <form onSubmit={submitCashRefund}>
+          <p>Rejection is blocked until the cash is returned outside Adrover and recorded here.</p>
+          <div className="field">
+            <label htmlFor="cash-refund-note">Refund reference or note</label>
+            <input id="cash-refund-note" required maxLength={500} value={cashNote} onChange={(event) => setCashNote(event.target.value)} />
+          </div>
+          <label>
+            <input type="checkbox" required checked={cashConfirmed} onChange={(event) => setCashConfirmed(event.target.checked)} />
+            I confirm the full cash payment has already been returned.
+          </label>
+          <button className="button ghost small" type="submit" disabled={busy || !cashConfirmed}>Record cash refund</button>
+        </form>
+      )}
       <button
         className="button ghost small"
         type="button"
@@ -141,7 +185,7 @@ export function CampaignRejection({
         <button
           type="button"
           className="button small admin-reject-button"
-          disabled={busy || loading || Boolean(loadError)}
+          disabled={busy || loading || Boolean(loadError) || Boolean(cashPending)}
           onClick={() => dialogRef.current?.showModal()}
         >
           {rejected ? "Retry original refund" : "Reject campaign"}
@@ -149,6 +193,7 @@ export function CampaignRejection({
       )}
       {ad.rejectionReason && <p>Reason: {ad.rejectionReason}</p>}
       {notice && <p role="status">{notice}</p>}
+      {error && !dialogRef.current?.open && <p className="error" role="alert">{error}</p>}
       <dialog
         ref={dialogRef}
         className="admin-rejection-dialog"
@@ -165,8 +210,9 @@ export function CampaignRejection({
           {rejected ? "Retry original refund" : "Reject campaign"}
         </h2>
         <p>
-          {ad.name}: captured payments will be submitted for a full refund to
-          their original payment method. Refund processing is not immediate.
+          {ad.name}: captured online payments will be submitted for a full
+          Razorpay refund. Cash refunds must already have been returned and
+          recorded. Online refund processing is not immediate.
         </p>
         <form onSubmit={submit}>
           <fieldset disabled={busy || loading || Boolean(loadError)}>
@@ -189,8 +235,8 @@ export function CampaignRejection({
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
               <span>
-                I confirm rejection and a full refund of every captured campaign
-                payment to its original payment method.
+                I confirm rejection and the required refund of every captured
+                campaign payment.
               </span>
             </label>
             {error && (

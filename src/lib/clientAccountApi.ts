@@ -4,6 +4,8 @@ export type ClientProfile = {
   name: string;
   email: string;
   phone: string;
+  businessName: string | null;
+  preferredServiceArea: string | null;
 };
 
 export type ClientPayment = {
@@ -54,7 +56,11 @@ function parseProfile(value: unknown): ClientProfile {
   ) {
     throw new Error("Invalid profile");
   }
-  return { name, email, phone };
+  return {
+    name, email, phone,
+    businessName: nullableString(field(value, "businessName", "BusinessName")),
+    preferredServiceArea: nullableString(field(value, "preferredServiceArea", "PreferredServiceArea")),
+  };
 }
 
 function nullableString(value: unknown): string | null {

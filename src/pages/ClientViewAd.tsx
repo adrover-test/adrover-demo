@@ -8,27 +8,17 @@ import {
   getCampaignPlayback,
 } from "../lib/clientCampaignApi";
 import { useClientResource } from "../lib/useClientResource";
-import { moneyFormat, numberFormat } from "../lib/campaign";
+import { moneyFormat, numberFormat, tomorrowInIndia } from "../lib/campaign";
 import { requestDownload } from "../lib/download";
 import { getDashboardDraftUrl } from "../lib/portal";
 import { payForCampaign } from "../lib/campaignPaymentApi";
+import { getClientAccess } from "../lib/clientAccess";
+import { AdminCampaignPayment } from "../components/AdminCampaignPayment";
 import {
   rescheduleAdvertisement,
   uploadAdvertisementImage,
   uploadAdvertisementVideo,
 } from "../lib/advertisementApi";
-
-function tomorrowInIndia(): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(Date.now() + 86400000));
-  const part = (type: string) =>
-    parts.find((item) => item.type === type)?.value;
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
 
 export function ClientViewAd() {
   const id = new URLSearchParams(location.search).get("id") ?? "";
@@ -304,7 +294,8 @@ export function ClientViewAd() {
                   Continue setup
                 </a>
               )}
-              {ad.status === "Approved" && ad.paidAmount < ad.amount && (
+              {!getClientAccess() && ad.status === "Approved" &&
+                ad.paidAmount < ad.amount && (
                 <button
                   className="button yellow small"
                   disabled={paying}
@@ -320,6 +311,9 @@ export function ClientViewAd() {
                 </p>
               )}
             </section>
+            {getClientAccess() && ad.status === "Pending approval" && ad.hasVideo && ad.hasBanner && (
+              <AdminCampaignPayment id={ad.id} amount={ad.amount} onRecorded={campaign.refresh} />
+            )}
             {(canUploadMissingVideo || canUploadMissingBanner) && (
               <section
                 className="dashboard-panel client-creative-retry"

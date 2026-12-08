@@ -757,16 +757,28 @@ test("rejection dialog submits the reason and handles backend failures", async (
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("SuperAdmin creates accounts and a client-owned campaign draft", async ({
+test("SuperAdmin creates accounts and opens a client account", async ({
   page,
 }) => {
   const clientId = "67dcf5ce-bd0a-4359-9758-39053f041f73";
-  const draftId = "7e83ff41-05c2-4521-b8ce-641b57d9015f";
   let createdClient = false;
-  let createdDraft = false;
   let clientAttempts = 0;
   const accounts: unknown[] = [];
-  let draftBody: unknown;
+  let accessBody: unknown;
+  await page.route("https://localhost:7100/api/client-access/**", async (route) => {
+    const request = route.request();
+    if (new URL(request.url()).pathname === `/api/client-access/${clientId}`) {
+      accessBody = request.postDataJSON();
+      expect(request.headers().authorization).toBe("Bearer test-superadmin-token");
+      return route.fulfill({
+        json: { success: true, data: {
+          clientId, accessToken: "test-client-access-token", email: "client@example.test",
+          fullName: "New Client", expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+        } },
+      });
+    }
+    return route.fulfill({ json: { success: true } });
+  });
   await page.route("https://localhost:7100/api/admin/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -790,16 +802,6 @@ test("SuperAdmin creates accounts and a client-owned campaign draft", async ({
         },
       });
     }
-    if (path === `/api/admin/clients/${clientId}/advertisements/drafts`) {
-      draftBody = request.postDataJSON();
-      createdDraft = true;
-      return route.fulfill({
-        json: {
-          success: true,
-          data: { id: draftId, clientId, status: "Draft" },
-        },
-      });
-    }
     if (path === "/api/admin/clients") {
       return route.fulfill({
         json: {
@@ -811,29 +813,7 @@ test("SuperAdmin creates accounts and a client-owned campaign draft", async ({
                     id: clientId,
                     name: "New Client",
                     email: "client@example.test",
-                    campaigns: createdDraft
-                      ? [
-                          {
-                            id: draftId,
-                            name: "Client draft",
-                            brand: "New brand",
-                            description: "Registration in progress",
-                            targetArea: "Hyderabad",
-                            startDate: "1970-01-01T00:00:00Z",
-                            endDate: "1970-01-01T00:00:00Z",
-                            submittedAt: "2026-12-01T00:00:00Z",
-                            targetPlays: 0,
-                            actualPlays: 0,
-                            assignedCabs: 0,
-                            approvalAmount: 0,
-                            paidAmount: 0,
-                            status: "Draft",
-                            rejectionReason: null,
-                            videoUrl: null,
-                            imageUrl: null,
-                          },
-                        ]
-                      : [],
+                    campaigns: [],
                   },
                 ]
               : [],
@@ -872,23 +852,18 @@ test("SuperAdmin creates accounts and a client-owned campaign draft", async ({
   );
   await expect(clientForm.getByLabel("Initial password")).toHaveValue("");
   await page.getByRole("link", { name: "View client" }).click();
-  await page.locator("summary").filter({ hasText: "Create client ad" }).click();
-  const draftForm = page.getByRole("form", { name: "Create client ad" });
-  await draftForm.getByLabel("Advertisement name").fill("Client draft");
-  await draftForm.getByLabel("Brand").fill("New brand");
-  await draftForm.getByLabel("Target area").fill("Hyderabad");
-  await draftForm.getByLabel("Estimated video duration").fill("15");
-  await draftForm.getByRole("button", { name: "Create draft" }).click();
-  await expect(page.locator(".admin-success")).toContainText(
-    "Campaign draft created",
-  );
-  await expect(page.locator(".admin-table")).toContainText("Client draft");
-  expect(draftBody).toEqual({
-    name: "Client draft",
-    brand: "New brand",
-    targetArea: "Hyderabad",
-    videoDurationSeconds: 15,
-  });
+  await page.locator("summary").filter({ hasText: "Open client portal" }).click();
+  const accessForm = page.getByRole("form", { name: "Open client portal" });
+  await accessForm.getByLabel("Your admin password").fill("StrongPass1!");
+  const popupPromise = page.waitForEvent("popup");
+  await accessForm.getByRole("button", { name: "Open client portal" }).click();
+  const clientPage = await popupPromise;
+  await clientPage.waitForURL(/dashboard(?:\.html|\/)/);
+  await expect(clientPage.getByRole("note").filter({ hasText: "Admin client access" })).toContainText("New Client");
+  expect(accessBody).toEqual({ adminPassword: "StrongPass1!" });
+  expect(await clientPage.evaluate(() => sessionStorage.getItem("adrover-demo-admin-session"))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem("adrover-demo-admin-session"))).not.toBeNull();
+  await clientPage.close();
 
   await page.goto("admin.html");
   await page.locator("summary").filter({ hasText: "Create admin" }).click();
@@ -905,6 +880,93 @@ test("SuperAdmin creates accounts and a client-owned campaign draft", async ({
   expect(accounts).toMatchObject([
     { role: "Client", email: "client@example.test" },
     { role: "SuperAdmin", email: "admin2@example.test" },
+  ]);
+});
+
+test("admin client access creates a complete campaign and checks out", async ({ page }) => {
+  const requests: string[] = [];
+  let created: Record<string, unknown> | undefined;
+  await page.addInitScript(() => {
+    sessionStorage.setItem("adrover-client-token", "client-access-token");
+    sessionStorage.setItem("adrover-demo-session", JSON.stringify({ email: "client@example.test" }));
+    sessionStorage.setItem("adrover-client-access", JSON.stringify({
+      email: "client@example.test", fullName: "Client", expiresAt: new Date(Date.now() + 900000).toISOString(),
+    }));
+    Object.defineProperty(HTMLMediaElement.prototype, "duration", { get: () => 15 });
+    Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", { get: () => 320 });
+    Object.defineProperty(HTMLVideoElement.prototype, "videoHeight", { get: () => 180 });
+    window.Razorpay = class {
+      constructor(private options: { handler: (result: object) => void }) {}
+      on() {}
+      open() {
+        this.options.handler({
+          razorpay_order_id: "order_test", razorpay_payment_id: "payment_test", razorpay_signature: "signature_test",
+        });
+      }
+    } as typeof window.Razorpay;
+  });
+  await page.route("https://localhost:7100/api/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "POST") requests.push(path);
+    if (path === "/api/Advertisements" && request.method() === "POST") {
+      created = request.postDataJSON();
+      return route.fulfill({ json: { success: true, data: { id: "client-ad-1" } } });
+    }
+    if (path === "/api/Payments/create-order")
+      return route.fulfill({ json: { success: true, data: {
+        orderId: "order_test", keyId: "rzp_test", amount: 2100, currency: "INR", status: "Pending",
+      } } });
+    if (path === "/api/Payments/verify")
+      return route.fulfill({ json: { success: true, data: { status: "Completed" } } });
+    return route.fulfill({ json: { success: true, data: {} } });
+  });
+  await page.goto("create-ad.html");
+  await page.locator("#ad-name").fill("Client campaign");
+  await page.locator("#ad-brand").fill("Client brand");
+  await page.locator("#ad-description").fill("Campaign description");
+  await page.locator("#target-area").fill("Hyderabad");
+  const start = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  await page.locator("#start-date").fill(start);
+  await page.locator("#ad-banner").setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: Buffer.from([1, 2, 3]) });
+  const videoBytes = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 180;
+    const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream, { mimeType: "video/mp4" });
+    const chunks: Blob[] = [];
+    const finished = new Promise<Blob>((resolve) => {
+      recorder.ondataavailable = (event) => chunks.push(event.data);
+      recorder.onstop = () => resolve(new Blob(chunks, { type: "video/mp4" }));
+    });
+    recorder.start();
+    for (let frame = 0; frame < 10; frame++) {
+      canvas.getContext("2d")?.fillRect(0, 0, 320, 180);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    recorder.stop();
+    const video = await finished;
+    stream.getTracks().forEach((track) => track.stop());
+    return Array.from(new Uint8Array(await video.arrayBuffer()));
+  });
+  await page.locator("#campaign-video").setInputFiles({ name: "video.mp4", mimeType: "video/mp4", buffer: Buffer.from(videoBytes) });
+  await expect(page.locator(".video-playback-bar")).toContainText("15 seconds");
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await expect(page.getByText("Review your registration")).toBeVisible();
+  await page.locator("#review-consent").check();
+  await page.getByRole("button", { name: "Check payment/continue" }).click();
+  await page.waitForURL(/view-ad(?:\.html|\/)\?id=client-ad-1/);
+  expect(created).toMatchObject({
+    name: "Client campaign", brand: "Client brand", targetPlays: 7000,
+    assignedCabs: 10, approvalAmount: 2100,
+  });
+  expect(requests).toEqual([
+    "/api/Advertisements",
+    "/api/Advertisements/client-ad-1/upload-video",
+    "/api/Advertisements/client-ad-1/upload-image",
+    "/api/Payments/create-order",
+    "/api/Payments/verify",
   ]);
 });
 

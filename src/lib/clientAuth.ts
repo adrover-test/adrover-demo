@@ -85,6 +85,7 @@ export async function loginClient(email: string, password: string) {
   ) {
     throw new Error("The server returned an unexpected sign-in response.");
   }
+  clearClientTokens();
   sessionStorage.setItem(tokenKey, tokens.accessToken);
   sessionStorage.setItem(refreshTokenKey, tokens.refreshToken);
 }
@@ -92,6 +93,7 @@ export async function loginClient(email: string, password: string) {
 export function clearClientTokens() {
   sessionStorage.removeItem(tokenKey);
   sessionStorage.removeItem(refreshTokenKey);
+  sessionStorage.removeItem("adrover-client-access");
 }
 
 export const getClientToken = () => sessionStorage.getItem(tokenKey);

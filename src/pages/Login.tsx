@@ -50,6 +50,9 @@ export function Login() {
               Sign in to manage your advertisements, campaign details and
               billing.
             </p>
+            {new URLSearchParams(window.location.search).has("clientAccessExpired") && (
+              <p role="status">The temporary client access session expired. Return to your admin tab.</p>
+            )}
           </div>
 
           <form className="login-form" onSubmit={handleSubmit}>

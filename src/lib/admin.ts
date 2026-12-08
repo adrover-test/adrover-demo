@@ -788,7 +788,7 @@ export async function getAdminClientsFromApi(): Promise<AdminClient[]> {
       const phone =
         clientText(entry, ["phone", "phoneNumber", "mobile"]) || "Not provided";
       const area =
-        clientText(entry, ["area", "serviceArea", "city"]) || "Not provided";
+        clientText(entry, ["preferredServiceArea", "area", "serviceArea", "city"]) || "Not provided";
       return {
         id:
           clientText(entry, ["id", "clientId", "userId"]) ||

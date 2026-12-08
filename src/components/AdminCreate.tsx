@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import {
   createAdminAccount,
-  createClientDraft,
 } from "../lib/adminProvisioningApi";
+import { openClientAccess } from "../lib/clientAccess";
 
 export function CreateAccount({
   role,
@@ -20,6 +20,10 @@ export function CreateAccount({
     if (busy) return;
     const form = event.currentTarget;
     const values = new FormData(form);
+    if (role === "Client" && values.get("password") !== values.get("confirmPassword")) {
+      setError("Passwords do not match.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -29,6 +33,10 @@ export function CreateAccount({
         email: String(values.get("email") ?? "").trim(),
         phone: String(values.get("phone") ?? "").trim(),
         password: String(values.get("password") ?? ""),
+        ...(role === "Client" ? {
+          businessName: String(values.get("businessName") ?? "").trim(),
+          preferredServiceArea: String(values.get("preferredServiceArea") ?? "").trim(),
+        } : {}),
       });
       form.reset();
       onCreated();
@@ -75,6 +83,18 @@ export function CreateAccount({
               maxLength={255}
             />
           </div>
+          {role === "Client" && (
+            <>
+              <div className="field">
+                <label htmlFor="client-business-name">Business / brand *</label>
+                <input id="client-business-name" name="businessName" autoComplete="organization" required maxLength={150} />
+              </div>
+              <div className="field">
+                <label htmlFor="client-service-area">Preferred service area *</label>
+                <input id="client-service-area" name="preferredServiceArea" required maxLength={120} />
+              </div>
+            </>
+          )}
           <div className="field">
             <label htmlFor={`${label}-phone`}>Phone (10–20 digits) *</label>
             <input
@@ -102,6 +122,12 @@ export function CreateAccount({
               and !@#$%^&amp;*. Maximum 72 UTF-8 bytes.
             </small>
           </div>
+          {role === "Client" && (
+            <div className="field">
+              <label htmlFor="client-confirm-password">Confirm password *</label>
+              <input id="client-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" required />
+            </div>
+          )}
         </div>
         {error && (
           <p className="error" role="alert">
@@ -116,12 +142,10 @@ export function CreateAccount({
   );
 }
 
-export function CreateClientDraft({
+export function OpenClientAccount({
   clientId,
-  onCreated,
 }: {
   clientId: string;
-  onCreated: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -130,34 +154,23 @@ export function CreateClientDraft({
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
-    const values = new FormData(form);
-    const videoDurationSeconds = Number(values.get("videoDurationSeconds"));
-    if (
-      !Number.isFinite(videoDurationSeconds) ||
-      videoDurationSeconds <= 0 ||
-      videoDurationSeconds > 86400
-    ) {
-      setError(
-        "Enter an estimated video duration between 0.01 and 86400 seconds.",
-      );
+    const adminPassword = String(new FormData(form).get("adminPassword") ?? "");
+    const popup = window.open("about:blank", "_blank");
+    if (!popup) {
+      setError("Allow pop-ups to open the client portal in a separate tab.");
       return;
     }
     setBusy(true);
     setError("");
     try {
-      await createClientDraft(clientId, {
-        name: String(values.get("name") ?? "").trim(),
-        brand: String(values.get("brand") ?? "").trim(),
-        targetArea: String(values.get("targetArea") ?? "").trim(),
-        videoDurationSeconds,
-      });
+      await openClientAccess(clientId, adminPassword, popup);
       form.reset();
-      onCreated();
     } catch (failure) {
+      popup.close();
       setError(
         failure instanceof Error
           ? failure.message
-          : "The campaign draft could not be created.",
+          : "The client account could not be opened.",
       );
     } finally {
       setBusy(false);
@@ -166,41 +179,17 @@ export function CreateClientDraft({
 
   return (
     <details className="enquiry-follow-up admin-create-driver">
-      <summary>Create client ad</summary>
-      <form aria-label="Create client ad" onSubmit={submit}>
+      <summary>Open client portal</summary>
+      <form aria-label="Open client portal" onSubmit={submit}>
         <p className="fine">
-          Creates an unpaid draft for this client. The client must upload the
-          creative, confirm the plan and complete payment.
+          Sign in with your admin password to manage this client's account and
+          create and pay for advertisements. This temporary access is audited.
         </p>
         <div className="fields">
           <div className="field">
-            <label htmlFor="draft-name">Advertisement name *</label>
-            <input id="draft-name" name="name" required maxLength={200} />
-          </div>
-          <div className="field">
-            <label htmlFor="draft-brand">Brand *</label>
-            <input id="draft-brand" name="brand" required maxLength={255} />
-          </div>
-          <div className="field">
-            <label htmlFor="draft-area">Target area *</label>
-            <input id="draft-area" name="targetArea" required maxLength={500} />
-          </div>
-          <div className="field">
-            <label htmlFor="draft-duration">
-              Estimated video duration (seconds) *
-            </label>
-            <input
-              id="draft-duration"
-              name="videoDurationSeconds"
-              type="number"
-              min="0.01"
-              max="86400"
-              step="0.01"
-              required
-            />
-            <small>
-              The duration is updated when the client uploads their video.
-            </small>
+            <label htmlFor="access-admin-password">Your admin password *</label>
+            <input id="access-admin-password" name="adminPassword" type="password"
+              autoComplete="current-password" required />
           </div>
         </div>
         {error && (
@@ -209,7 +198,7 @@ export function CreateClientDraft({
           </p>
         )}
         <button className="button yellow small" type="submit" disabled={busy}>
-          {busy ? "Creating..." : "Create draft"}
+          {busy ? "Opening..." : "Open client portal"}
         </button>
       </form>
     </details>

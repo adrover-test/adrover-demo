@@ -6,6 +6,8 @@ import { AdPageEntrance } from "./AdPageEntrance";
 import { HomeAssistant } from "./HomeAssistant";
 import { BrandLogo } from "./BrandLogo";
 import "./NavigationLogo.css";
+import { ClientAccessNotice } from "./ClientAccessNotice";
+import { getClientAccess } from "../lib/clientAccess";
 
 const navigation = [
   ["index.html", "Home"],
@@ -46,6 +48,7 @@ export function Layout({
       "profile.html",
       "create-ad.html",
     ].includes(currentPage);
+  const clientAccess = !isAdmin && !isDriver && isPortal ? getClientAccess() : null;
   const links = navigation.map(([href, label]) => (
     <a
       key={href}
@@ -97,7 +100,7 @@ export function Layout({
             <a className="portal-home-link" href="index.html">
               <span aria-hidden="true">←</span> Back to homepage
             </a>
-            <a
+            {!clientAccess && <a
               className="portal-exit"
               href={
                 isAdmin
@@ -115,7 +118,7 @@ export function Layout({
               }
             >
               Sign out
-            </a>
+            </a>}
           </div>
         </header>
       ) : (
@@ -158,6 +161,7 @@ export function Layout({
           </details>
         </header>
       )}
+      {clientAccess && <ClientAccessNotice />}
       <main id="main">{children}</main>
       {!isPortal && currentPage !== "admin-login.html" && <HomeAssistant />}
       <footer className={isLanding ? "landing-footer" : undefined}>

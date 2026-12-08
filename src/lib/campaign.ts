@@ -25,6 +25,18 @@ export const moneyFormat = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
 });
 
+export function tomorrowInIndia(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(Date.now() + 86400000));
+  const part = (type: string) =>
+    parts.find((item) => item.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
 export function isVehicleType(value: unknown): value is VehicleType {
   return supportedTypes.some((type) => type === value);
 }

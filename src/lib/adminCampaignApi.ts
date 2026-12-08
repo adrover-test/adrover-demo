@@ -10,6 +10,7 @@ export type CampaignRefund = {
   refundId: string | null;
   amount: number;
   currency: string;
+  paymentMethod: string;
   status: "NotRequested" | "Pending" | "Processed" | "Failed" | "Unknown";
   error: string | null;
 };
@@ -52,7 +53,7 @@ async function request(
     const error =
       record(responseBody) && record(responseBody.error)
         ? responseBody.error.message
-        : null;
+        : record(responseBody) ? responseBody.message : null;
     throw new Error(
       response.status === 401 || response.status === 403
         ? "Your SuperAdmin session has expired. Sign in again."
@@ -62,6 +63,10 @@ async function request(
     );
   }
   return responseBody.data;
+}
+
+export async function recordCashRefund(id: string, note: string): Promise<void> {
+  await request(`${encodeURIComponent(id)}/cash-refund`, { note });
 }
 
 export async function approveAdminCampaign(id: string): Promise<void> {
@@ -113,6 +118,7 @@ export async function getCampaignRefunds(
         !Number.isFinite(entry.amount) ||
         entry.amount <= 0 ||
         typeof entry.currency !== "string" ||
+        typeof entry.paymentMethod !== "string" ||
         (entry.error !== null && typeof entry.error !== "string") ||
         (entry.status !== "NotRequested" &&
           entry.status !== "Pending" &&
@@ -128,6 +134,7 @@ export async function getCampaignRefunds(
         refundId: entry.refundId,
         amount: entry.amount,
         currency: entry.currency,
+        paymentMethod: entry.paymentMethod,
         status: entry.status,
         error: entry.error,
       };
