@@ -23,19 +23,17 @@ jobs:
         with:
           node-version: '24.x'
 
-      - name: npm install, build
-        env:
-          VITE_API_BASE_URL: https://non-prod-adrover-backend-gjhrcsaaa6ddbhay.westus3-01.azurewebsites.net
+      - name: npm install, build, and test
         run: |
           npm install
-          npm run build
-
+          npm run build --if-present
+          npm run test --if-present
+      
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: node-app
-          path: dist
-          if-no-files-found: error
+          path: .
 
   deploy:
     runs-on: ubuntu-latest
@@ -53,9 +51,9 @@ jobs:
       - name: Login to Azure
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_14F1C91871464793A969F006D1EE9516 }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_EFCBC1D677414470B8CCC120617AA244 }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_02CB8987E59D416AB15FDC54872E7870 }}
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_3DDC5904FD5F45D8801402A0581A7492 }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_349E09EAABF94BE097A4502FBEC18EB2 }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_707844BF3AFD43A69B30E08645DA2620 }}
 
       - name: 'Deploy to Azure Web App'
         uses: azure/webapps-deploy@v3
