@@ -1,5 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 
+const inflightRequests = new WeakMap<
+  () => Promise<unknown>,
+  Promise<unknown>
+>();
+
+function loadOnce<T>(load: () => Promise<T>): Promise<T> {
+  const cached = inflightRequests.get(load) as Promise<T> | undefined;
+  if (cached) return cached;
+  const request = load().finally(() => {
+    inflightRequests.delete(load);
+  });
+  inflightRequests.set(load, request as Promise<unknown>);
+  return request;
+}
+
 export function useClientResource<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
@@ -11,7 +26,7 @@ export function useClientResource<T>(load: () => Promise<T>) {
     setLoading(true);
     setError("");
     setData(null);
-    load()
+    loadOnce(load)
       .then((value) => {
         if (!cancelled) setData(value);
       })
