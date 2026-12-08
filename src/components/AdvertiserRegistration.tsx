@@ -866,7 +866,11 @@ export function AdvertiserRegistration({
                   </div>
                   <fieldset className="registration-plan-selection">
                     <legend>Campaign plan</legend>
-                    {planFields}
+                    <p className="registration-plan-intro">
+                      Choose your campaign duration and daily reach. Your
+                      estimate updates as you make changes.
+                    </p>
+                    <div className="registration-plan-fields">{planFields}</div>
                     {planError}
                   </fieldset>
                 </div>
@@ -1338,7 +1342,8 @@ export function AdvertiserRegistration({
           <p id="summary-pricing-note">
             Estimated plays = plays per day × campaign days; cab count does not
             affect the estimate. Each play is 30 seconds at ₹0.30. Minimums are
-            1,000 plays per day and 7 days; daily plays increase in multiples of 1,000.
+            1,000 plays per day and 7 days; daily plays increase in multiples of
+            1,000.
           </p>
           <div className="registration-summary-status">
             <span aria-hidden="true" />
