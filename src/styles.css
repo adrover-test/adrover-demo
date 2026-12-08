@@ -3716,6 +3716,54 @@ footer {
 .admin-approval-panel {
   border-top: 4px solid var(--yellow);
 }
+.admin-campaign-details h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(20px, 3vw, 25px);
+  letter-spacing: -0.5px;
+}
+.admin-campaign-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.admin-campaign-summary > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfcf9;
+}
+.admin-campaign-summary dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.admin-campaign-summary dd {
+  margin: 5px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.admin-campaign-description {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.admin-campaign-approval {
+  border-top: 4px solid var(--green);
+}
+.admin-campaign-rejection {
+  border-top: 4px solid #a93c35;
+}
+.admin-campaign-approval fieldset,
+.admin-campaign-rejection fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .admin-confirm {
   display: flex;
   align-items: flex-start;
@@ -3740,6 +3788,9 @@ footer {
 @media (max-width: 700px) {
   .admin-client-grid,
   .admin-workflow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-campaign-summary {
     grid-template-columns: minmax(0, 1fr);
   }
   .admin-page .dashboard-sidebar {

@@ -15,7 +15,10 @@ async function signInAdmin(page: Page, destination = "admin.html") {
   await page
     .getByLabel("Password", { exact: true })
     .fill("admin-demo-password");
-  const expected = new URL(destination, await page.evaluate(() => document.baseURI));
+  const expected = new URL(
+    destination,
+    await page.evaluate(() => document.baseURI),
+  );
   expected.pathname = expected.pathname.replace(/\.html$/, "/");
   await page.getByRole("button", { name: /Sign in to admin portal/ }).click();
   await expect(page).toHaveURL(expected.toString());
@@ -370,24 +373,29 @@ test("client campaign can be approved with plays and INR amount and stays unsche
   await expect(page).toHaveURL(/dashboard\/$/);
   const id = "admin-review-journey";
   await page.evaluate((campaignId) => {
-    localStorage.setItem("adrover-demo-advertisements", JSON.stringify([{
-      id: campaignId,
-      ownerEmail: "new-client@example.com",
-      name: "Admin review journey",
-      brand: "Admin review journey",
-      initials: "AR",
-      area: "Hyderabad",
-      submitted: "2026-11-17",
-      dates: "Start date pending approval",
-      status: "Pending approval",
-      plays: 0,
-      target: 10000,
-      elapsedDays: 0,
-      totalDays: 7,
-      cabs: 0,
-      fleet: "Fleet reservation is not confirmed",
-      note: "Local demo campaign",
-    }]));
+    localStorage.setItem(
+      "adrover-demo-advertisements",
+      JSON.stringify([
+        {
+          id: campaignId,
+          ownerEmail: "new-client@example.com",
+          name: "Admin review journey",
+          brand: "Admin review journey",
+          initials: "AR",
+          area: "Hyderabad",
+          submitted: "2026-11-17",
+          dates: "Start date pending approval",
+          status: "Pending approval",
+          plays: 0,
+          target: 10000,
+          elapsedDays: 0,
+          totalDays: 7,
+          cabs: 0,
+          fleet: "Fleet reservation is not confirmed",
+          note: "Local demo campaign",
+        },
+      ]),
+    );
   }, id);
   await page.goto(`view-ad.html?id=${id}`);
   const clientAdUrl = page.url();
@@ -507,6 +515,124 @@ test("approval validation and storage failures do not show false success", async
     "Pending approval",
   );
   await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("backend approval details let admins approve with a confirmed server decision", async ({
+  page,
+}) => {
+  const campaignId = "6a8aa8a6-0d2f-4bbd-9950-a25c7064f93f";
+  let campaignStatus = "PendingApproval";
+  let approvalBody: unknown;
+  await page.route("https://localhost:7100/api/admin/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/admin/clients") {
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            items: [
+              {
+                id: "client-1",
+                email: "campaign-owner@example.com",
+                name: "Campaign owner",
+                campaigns: [
+                  {
+                    id: campaignId,
+                    name: "Backend approval test",
+                    brand: "Test brand",
+                    description: "Test campaign details",
+                    targetArea: "Hyderabad",
+                    startDate: "2026-12-01T00:00:00Z",
+                    endDate: "2026-12-31T00:00:00Z",
+                    submittedAt: "2026-11-25T00:00:00Z",
+                    targetPlays: 50000,
+                    actualPlays: 0,
+                    assignedCabs: 3,
+                    approvalAmount: 75000,
+                    paidAmount: 0,
+                    status: campaignStatus,
+                    rejectionReason: null,
+                    videoUrl: "https://example.test/video.mp4",
+                    imageUrl: "https://example.test/banner.png",
+                  },
+                ],
+              },
+            ],
+            total: 1,
+            pageNumber: 1,
+          },
+        },
+      });
+    }
+    if (path.endsWith("/refunds")) {
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            advertisementId: campaignId,
+            advertisementStatus: campaignStatus,
+            refunds: [],
+          },
+        },
+      });
+    }
+    if (path.endsWith("/approve")) {
+      approvalBody = request.postDataJSON();
+      campaignStatus = "Approved";
+      return route.fulfill({
+        json: {
+          success: true,
+          data: { id: campaignId, status: campaignStatus },
+        },
+      });
+    }
+    return route.fulfill({
+      status: 404,
+      json: { error: { message: `Unexpected endpoint: ${path}` } },
+    });
+  });
+
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      "adrover-demo-admin-session",
+      JSON.stringify({
+        email: "operations@example.com",
+        accessToken: "test-superadmin-token",
+      }),
+    );
+  });
+  await page.goto(`admin.html?section=ad&id=${campaignId}`);
+
+  await expect(
+    page.getByRole("heading", { name: "Backend approval test" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Approve campaign" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Reject campaign" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Back to approvals/ }),
+  ).toBeVisible();
+
+  await page.getByLabel(/I have reviewed this campaign/).check();
+  await page.getByRole("button", { name: "Approve campaign" }).click();
+
+  await expect(page.locator(".admin-success")).toContainText(
+    "Campaign approved",
+  );
+  await expect(
+    page.locator(".admin-campaign-details .campaign-status"),
+  ).toHaveText("Approved");
+  expect(approvalBody).toEqual({
+    advertisementId: campaignId,
+    isApproved: true,
+  });
+  await expect(
+    page.getByRole("heading", { name: "Approve campaign" }),
+  ).toHaveCount(0);
 });
 
 test("a demo enquiry is visible to admin without changing draft downloads", async ({
