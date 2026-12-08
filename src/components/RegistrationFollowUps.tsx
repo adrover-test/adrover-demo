@@ -291,35 +291,44 @@ export function UnfinishedRegistrations() {
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const clients =
-    data?.filter((client) =>
-      `${client.name} ${client.email} ${client.phone} ${client.drafts.map((draft) => `${draft.name} ${draft.brand}`).join(" ")}`
-        .toLowerCase()
-        .includes(query),
-    ) ?? [];
+    data
+      ?.map((client) => ({
+        ...client,
+        drafts: client.drafts.filter((draft) =>
+          `${client.name} ${client.email} ${client.phone} ${draft.name} ${draft.brand} ${draft.targetArea} ${draft.step}`
+            .toLowerCase()
+            .includes(query),
+        ),
+      }))
+      .filter((client) => client.drafts.length > 0) ?? [];
+  const totalDrafts =
+    data?.reduce((sum, client) => sum + client.drafts.length, 0) ?? 0;
+  const visibleDrafts = clients.reduce(
+    (sum, client) => sum + client.drafts.length,
+    0,
+  );
+
   return (
     <section
       className="dashboard-panel admin-section"
       aria-label="Unfinished registrations"
     >
-      <h2>Unpaid registration drafts</h2>
+      <h2>Pending registrations</h2>
       <p>
-        Clients who created an account and saved an ad registration draft but
-        have not completed payment. Completed, rejected and cancelled
-        registrations are excluded.
+        Each client appears once, with all pending advertisements listed under
+        that client.
       </p>
       <div className="field admin-search">
-        <label htmlFor="unfinished-search">
-          Search unfinished registrations
-        </label>
+        <label htmlFor="unfinished-search">Search pending registrations</label>
         <input
           id="unfinished-search"
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search client, email, phone or campaign"
+          placeholder="Search client, email, phone, stage or campaign"
         />
       </div>
-      {loading && <p role="status">Loading unfinished registrations...</p>}
+      {loading && <p role="status">Loading pending registrations...</p>}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -330,98 +339,85 @@ export function UnfinishedRegistrations() {
       </button>
       {data && (
         <p>
-          Showing {clients.length} of {data.length} clients.
+          Showing {clients.length} of {data.length} clients · {visibleDrafts} of{" "}
+          {totalDrafts} pending advertisements.
         </p>
       )}
       {!loading && !error && clients.length === 0 && (
         <p className="admin-empty">
           {query
-            ? "No unfinished registrations match your search."
-            : "No unpaid registration drafts found."}
+            ? "No pending registrations match your search."
+            : "No pending registrations found."}
         </p>
       )}
-      <PaginatedList
-        rows={clients}
-        label="Unfinished registrations"
-        filterKey={query}
-      >
-        {(pageClients) =>
-          pageClients.map((client) => (
-            <article
-              key={client.clientId}
-              className="dashboard-panel admin-section"
-            >
-              <h3>{client.name}</h3>
-              <p>
-                {client.email} - {client.phone || "Phone not provided"}
-              </p>
-              <PaginatedList
-                rows={client.drafts}
-                label={`Registration drafts for ${client.name}`}
-              >
-                {(pageDrafts) => (
-                  <div className="dashboard-table-scroll">
-                    <table className="dashboard-table admin-table">
-                      <thead>
-                        <tr>
-                          {[
-                            "Campaign",
-                            "Registration stage",
-                            "Saved",
-                            "Amount",
-                            "Paid",
-                            "Outstanding",
-                            "Creative",
-                          ].map((label) => (
-                            <th scope="col" key={label}>
-                              {label}
+      {clients.length > 0 && (
+        <PaginatedList
+          rows={clients}
+          label="Pending registrations"
+          filterKey={query}
+        >
+          {(pageClients) => (
+            <div className="dashboard-table-scroll">
+              <table className="dashboard-table admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Client</th>
+                    <th scope="col">Contact</th>
+                    <th scope="col">Campaign</th>
+                    <th scope="col">Brand / Area</th>
+                    <th scope="col">Registration stage</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Paid</th>
+                    <th scope="col">Outstanding</th>
+                    <th scope="col">Creative</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageClients.flatMap((client) =>
+                    client.drafts.map((draft, index) => (
+                      <tr key={`${client.clientId}-${draft.id}-${index}`}>
+                        {index === 0 && (
+                          <>
+                            <th scope="row" rowSpan={client.drafts.length}>
+                              {client.name || "Unknown client"}
                             </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {pageDrafts.map((draft) => (
-                          <tr key={draft.id}>
-                            <th scope="row">
-                              {draft.name}
-                              <span>
-                                {draft.brand} - {draft.targetArea}
-                              </span>
-                            </th>
-                            <td>{draft.step}</td>
-                            <td>{timestamp(draft.submittedAt)}</td>
-                            <td>
-                              {draft.amount === null
-                                ? "Not calculated"
-                                : moneyFormat.format(draft.amount)}
-                            </td>
-                            <td>{moneyFormat.format(draft.paidAmount)}</td>
-                            <td>
-                              {draft.balance === null
-                                ? "Not calculated"
-                                : moneyFormat.format(draft.balance)}
-                            </td>
-                            <td>
-                              Video: {draft.hasVideo ? "Uploaded" : "Missing"}
+                            <td rowSpan={client.drafts.length}>
+                              {client.email || "Email not provided"}
                               <br />
-                              Banner: {draft.hasBanner ? "Uploaded" : "Missing"}
+                              {client.phone || "Phone not provided"}
                             </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </PaginatedList>
-              <ClientRegistrationFollowUp
-                clientId={client.clientId}
-                email={client.email}
-                phone={client.phone}
-              />
-            </article>
-          ))
-        }
-      </PaginatedList>
+                          </>
+                        )}
+                        <td>{draft.name}</td>
+                        <td>
+                          {draft.brand} - {draft.targetArea}
+                        </td>
+                        <td>{draft.step}</td>
+                        <td>
+                          {draft.amount === null
+                            ? "Not calculated"
+                            : moneyFormat.format(draft.amount)}
+                        </td>
+                        <td>{moneyFormat.format(draft.paidAmount)}</td>
+                        <td>
+                          {draft.balance === null
+                            ? "Not calculated"
+                            : moneyFormat.format(draft.balance)}
+                        </td>
+                        <td>
+                          Video: {draft.hasVideo ? "Uploaded" : "Missing"}
+                          <br />
+                          Banner: {draft.hasBanner ? "Uploaded" : "Missing"}
+                        </td>
+                      </tr>
+                    )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </PaginatedList>
+      )}
     </section>
   );
 }

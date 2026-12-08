@@ -53,32 +53,33 @@ function text(value: unknown): string {
   return value;
 }
 
-function count(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
-    throw new Error("The registration totals could not be loaded.");
-  return value;
-}
-
 function date(value: unknown): string {
   const result = text(value);
   if (!Number.isFinite(Date.parse(result))) throw new Error("The follow-up date was invalid.");
   return result;
 }
 
-async function request(path: string, init: RequestInit = {}): Promise<unknown> {
+async function request(
+  path: string,
+  init: RequestInit = {},
+  options: { absolutePath?: boolean } = {},
+): Promise<unknown> {
   if (!baseUrl) throw new Error("Configure the backend API to manage unfinished registrations.");
   const token = getAdminToken();
   if (!token) throw new Error("Sign in with a SuperAdmin account to manage client follow-ups.");
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/api/admin${path}`, {
-      ...init,
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
+    response = await fetch(
+      options.absolutePath ? `${baseUrl}${path}` : `${baseUrl}/api/admin${path}`,
+      {
+        ...init,
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          ...(init.body ? { "Content-Type": "application/json" } : {}),
+        },
       },
-    });
+    );
   } catch {
     throw new Error("Could not reach the follow-up service. For message attempts, reload history before retrying.");
   }
@@ -103,40 +104,124 @@ async function request(path: string, init: RequestInit = {}): Promise<unknown> {
   return record(body) && "data" in body ? body.data : body;
 }
 
+function pick(value: Record<string, unknown>, keys: string[]): unknown {
+  for (const key of keys) {
+    if (key in value) return value[key];
+  }
+  return undefined;
+}
+
+function optionalText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+
+function optionalCount(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+  }
+  return 0;
+}
+
+function optionalNullableCount(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+  }
+  return null;
+}
+
+function parseDraft(value: unknown): RegistrationDraftSummary {
+  if (!record(value)) throw new Error("Registration draft details could not be loaded.");
+  const submittedAt = pick(value, ["submittedAt", "createdAt", "savedAt"]);
+  const parsedDate =
+    typeof submittedAt === "string" && Number.isFinite(Date.parse(submittedAt))
+      ? submittedAt
+      : new Date(0).toISOString();
+  const amount = optionalNullableCount(pick(value, ["amount", "totalAmount"]));
+  const paidAmount = optionalCount(pick(value, ["paidAmount", "amountPaid"]));
+  const balance = optionalNullableCount(pick(value, ["balance", "outstanding", "pendingAmount"]));
+  return {
+    id: optionalText(pick(value, ["id", "draftId", "registrationId"])) || `draft-${Math.random().toString(36).slice(2, 10)}`,
+    name: optionalText(pick(value, ["name", "campaignName", "registrationName"])) || "Untitled campaign",
+    brand: optionalText(pick(value, ["brand", "brandName"])) || "-",
+    targetArea: optionalText(pick(value, ["targetArea", "location", "serviceArea"])) || "-",
+    step: optionalText(pick(value, ["step", "registrationStage", "status"])) || "Pending",
+    submittedAt: parsedDate,
+    amount,
+    paidAmount,
+    balance: balance ?? (amount === null ? null : Math.max(0, amount - paidAmount)),
+    hasVideo: pick(value, ["hasVideo", "videoUploaded"]) === true,
+    hasBanner: pick(value, ["hasBanner", "bannerUploaded"]) === true,
+  };
+}
+
 function parseClient(value: unknown): UnfinishedRegistration {
   if (!record(value) || !Array.isArray(value.drafts))
     throw new Error("The unfinished registration response was invalid.");
   return {
-    clientId: text(value.clientId),
-    name: text(value.name),
-    email: text(value.email),
-    phone: text(value.phone),
-    drafts: value.drafts.map((draft: unknown) => {
-      if (!record(draft) || typeof draft.hasVideo !== "boolean" || typeof draft.hasBanner !== "boolean")
-        throw new Error("Registration draft details could not be loaded.");
-      return {
-        id: text(draft.id), name: text(draft.name), brand: text(draft.brand),
-        targetArea: text(draft.targetArea), step: text(draft.step),
-        submittedAt: date(draft.submittedAt),
-        amount: draft.amount === null ? null : count(draft.amount),
-        paidAmount: count(draft.paidAmount),
-        balance: draft.balance === null ? null : count(draft.balance),
-        hasVideo: draft.hasVideo, hasBanner: draft.hasBanner,
-      };
-    }),
+    clientId: optionalText(pick(value, ["clientId", "id", "userId"])),
+    name: optionalText(pick(value, ["name", "clientName"])),
+    email: optionalText(pick(value, ["email", "clientEmail"])),
+    phone: optionalText(pick(value, ["phone", "mobile", "phoneNumber"])),
+    drafts: value.drafts.map(parseDraft),
   };
 }
 
+function parsePendingRegistration(value: unknown): UnfinishedRegistration {
+  if (!record(value)) throw new Error("The unfinished registration response was invalid.");
+  return {
+    clientId: optionalText(pick(value, ["clientId", "id", "userId"])),
+    name: optionalText(pick(value, ["name", "clientName"])),
+    email: optionalText(pick(value, ["email", "clientEmail"])),
+    phone: optionalText(pick(value, ["phone", "mobile", "phoneNumber"])),
+    drafts: [parseDraft(value)],
+  };
+}
+
+function registrationList(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (!record(value)) return [];
+  if (Array.isArray(value.items)) return value.items;
+  const nested = pick(value, ["pendingRegistrations", "registrations", "results"]);
+  return Array.isArray(nested) ? nested : [];
+}
+
 export async function getUnfinishedRegistrations(): Promise<UnfinishedRegistration[]> {
-  const result: UnfinishedRegistration[] = [];
-  for (let page = 1; ; page++) {
-    const body = await request(`/unfinished-registrations?pageNumber=${page}&pageSize=100`);
-    if (!record(body) || !Array.isArray(body.items)) throw new Error("The unfinished registration list was invalid.");
-    const total = count(body.total);
-    result.push(...body.items.map(parseClient));
-    if (result.length >= total) return result;
-    if (!body.items.length) throw new Error("Some unfinished registrations could not be loaded.");
-  }
+  const body = await request("/admin/pending-registrations", {}, { absolutePath: true });
+  const list = registrationList(body);
+  if (!list.length) return [];
+
+  const byClient = new Map<string, UnfinishedRegistration>();
+  list.forEach((entry, index) => {
+    const parsed = record(entry) && Array.isArray(entry.drafts)
+      ? parseClient(entry)
+      : parsePendingRegistration(entry);
+    const key = parsed.clientId || parsed.email || parsed.phone || `client-${index + 1}`;
+    const existing = byClient.get(key);
+    if (existing) {
+      existing.drafts.push(...parsed.drafts);
+      if (!existing.clientId) existing.clientId = parsed.clientId;
+      if (!existing.name) existing.name = parsed.name;
+      if (!existing.email) existing.email = parsed.email;
+      if (!existing.phone) existing.phone = parsed.phone;
+      return;
+    }
+    byClient.set(key, {
+      ...parsed,
+      clientId: parsed.clientId || key,
+      name: parsed.name || "Unknown client",
+      email: parsed.email || "",
+      phone: parsed.phone || "",
+    });
+  });
+
+  return [...byClient.values()];
 }
 
 function parseFollowUp(value: unknown): ClientFollowUp {
