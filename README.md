@@ -107,8 +107,16 @@ check history and the provider before resending; retrying an unchanged request
 in the same form reuses its request ID to prevent duplicate sends.
 
 The admin overview shows client, enquiry, cab and pending-ad counts.
-In **Ad approvals**, the separate backend campaigns table provides rejection
-and refund controls. Rejecting a paid, not-yet-started campaign requests a full
+SuperAdmins can create another SuperAdmin from the overview, create clients on
+the Clients page, and create an unpaid campaign draft from a client detail page.
+New SuperAdmins have full admin permissions. The creating admin must securely
+share the initial password; no invitation is sent. The client must upload the
+creative, confirm the campaign plan and complete payment. These actions require
+the updated backend and are not available in browser-local demo mode.
+In **Ad approvals**, open a backend campaign to review its details and approve
+or reject it. Admin creative previews are not available. The **Reject campaign**
+button opens a confirmation dialog for the reason and refund acknowledgement.
+Rejecting a paid, not-yet-started campaign requests a full
 Razorpay refund for each captured payment; unpaid campaigns need no refund.
 Enter a reason and confirm before submitting. View the campaign again to refresh
 refund status; `Pending` is not yet processed, and `Unknown` must not be retried
@@ -219,7 +227,7 @@ and status changes record their last editor. These records persist in local stor
 and are available to other admin sign-ins in the same browser only, not across
 devices. They are not a trusted server-side audit trail.
 
-Ad approvals shows pending and approved campaigns. Open a pending ad, review its
+For browser-local demo ads, open a pending ad from its client, review its
 overview, assign positive whole-number plays and a positive total INR amount
 (maximum two decimal places), confirm review, then approve. Approval is saved
 locally with reviewer email and timestamp, changes the status to **Approved**,
@@ -305,8 +313,8 @@ When the backend
 returns a setup validation message and playback has not started, campaign details
 offer a new start date from tomorrow in India. The server decides whether the
 reschedule is allowed; it may reject prior provider submissions or playback.
-Older DTOs without these fields keep their existing behavior. The admin approval view is
-still illustrative browser-local data, not a live scheduling console.
+Older DTOs without these fields keep their existing behavior. The admin approval
+view can review backend campaigns, but is not a live scheduling console.
 Deploy the updated backend before the frontend; restart an existing local debug
 session to load the new controller endpoints. Existing local branding,
 system fonts, and a cropped cab image from the supplied visual reference are used.

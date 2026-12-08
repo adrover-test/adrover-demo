@@ -616,6 +616,23 @@ test("backend approval details let admins approve with a confirmed server decisi
   await expect(
     page.getByRole("link", { name: /Back to approvals/ }),
   ).toBeVisible();
+  await expect(page.locator(".admin-campaign-details")).toContainText(
+    "Test campaign details",
+  );
+  await expect(page.locator(".admin-campaign-details")).toContainText(
+    "2026-11-25",
+  );
+  await expect(page.locator(".admin-campaign-details")).toContainText(
+    "Requested cabs",
+  );
+  await expect(page.locator(".admin-nav-count")).toHaveText("1");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Reject campaign" }).click();
+  const dialog = page.getByRole("dialog", { name: "Reject campaign" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Rejection reason").fill("Artwork needs changes");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).not.toBeVisible();
 
   await page.getByLabel(/I have reviewed this campaign/).check();
   await page.getByRole("button", { name: "Approve campaign" }).click();
@@ -626,6 +643,7 @@ test("backend approval details let admins approve with a confirmed server decisi
   await expect(
     page.locator(".admin-campaign-details .campaign-status"),
   ).toHaveText("Approved");
+  await expect(page.locator(".admin-nav-count")).toHaveText("0");
   expect(approvalBody).toEqual({
     advertisementId: campaignId,
     isApproved: true,
@@ -633,6 +651,261 @@ test("backend approval details let admins approve with a confirmed server decisi
   await expect(
     page.getByRole("heading", { name: "Approve campaign" }),
   ).toHaveCount(0);
+});
+
+test("rejection dialog submits the reason and handles backend failures", async ({
+  page,
+}) => {
+  const id = "6a8aa8a6-0d2f-4bbd-9950-a25c7064f93f";
+  let status = "PendingApproval";
+  let attempts = 0;
+  let rejectionBody: unknown;
+  await page.route("https://localhost:7100/api/admin/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/admin/clients") {
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            items: [
+              {
+                id: "client-1",
+                email: "client@example.com",
+                campaigns: [
+                  {
+                    id,
+                    name: "Campaign to reject",
+                    brand: "Test brand",
+                    description: "Test description",
+                    targetArea: "Hyderabad",
+                    startDate: "2026-12-01T00:00:00Z",
+                    endDate: "2026-12-31T00:00:00Z",
+                    submittedAt: "2026-11-25T00:00:00Z",
+                    targetPlays: 50000,
+                    actualPlays: 0,
+                    assignedCabs: 3,
+                    approvalAmount: 75000,
+                    paidAmount: 1000,
+                    status,
+                    rejectionReason:
+                      status === "Rejected" ? "Change the artwork" : null,
+                    videoUrl: null,
+                    imageUrl: null,
+                  },
+                ],
+              },
+            ],
+            total: 1,
+          },
+        },
+      });
+    }
+    if (path.endsWith("/refunds")) {
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            advertisementId: id,
+            advertisementStatus: status,
+            refunds: [],
+          },
+        },
+      });
+    }
+    if (path.endsWith("/reject")) {
+      rejectionBody = request.postDataJSON();
+      attempts++;
+      if (attempts === 1) {
+        return route.fulfill({
+          status: 400,
+          json: {
+            success: false,
+            error: { message: "Campaign cannot be rejected yet." },
+          },
+        });
+      }
+      status = "Rejected";
+      return route.fulfill({ json: { success: true, data: { id, status } } });
+    }
+    return route.fulfill({ status: 404 });
+  });
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      "adrover-demo-admin-session",
+      JSON.stringify({ email: "admin@example.com", accessToken: "test-token" }),
+    );
+  });
+  await page.goto(`admin.html?section=ad&id=${id}`);
+  await page.getByRole("button", { name: "Reject campaign" }).click();
+  const dialog = page.getByRole("dialog", { name: "Reject campaign" });
+  await dialog.getByLabel("Rejection reason").fill("Change the artwork");
+  await dialog.getByLabel(/I confirm rejection/).check();
+  await dialog.getByRole("button", { name: "Reject & refund" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Campaign cannot be rejected yet.",
+  );
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Reject & refund" }),
+  ).toBeEnabled();
+  await dialog.getByRole("button", { name: "Reject & refund" }).click();
+  await expect(
+    page.locator(".admin-campaign-details .campaign-status"),
+  ).toHaveText("Rejected");
+  expect(rejectionBody).toEqual({ rejectionReason: "Change the artwork" });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("SuperAdmin creates accounts and a client-owned campaign draft", async ({
+  page,
+}) => {
+  const clientId = "67dcf5ce-bd0a-4359-9758-39053f041f73";
+  const draftId = "7e83ff41-05c2-4521-b8ce-641b57d9015f";
+  let createdClient = false;
+  let createdDraft = false;
+  let clientAttempts = 0;
+  const accounts: unknown[] = [];
+  let draftBody: unknown;
+  await page.route("https://localhost:7100/api/admin/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/admin/accounts") {
+      const body = request.postDataJSON();
+      if (body.role === "Client" && clientAttempts++ === 0) {
+        return route.fulfill({
+          status: 409,
+          json: { success: false, message: "An account with this email or phone already exists." },
+        });
+      }
+      accounts.push(body);
+      if (body.role === "Client") createdClient = true;
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            id: body.role === "Client" ? clientId : "admin-id",
+            role: body.role,
+          },
+        },
+      });
+    }
+    if (path === `/api/admin/clients/${clientId}/advertisements/drafts`) {
+      draftBody = request.postDataJSON();
+      createdDraft = true;
+      return route.fulfill({
+        json: {
+          success: true,
+          data: { id: draftId, clientId, status: "Draft" },
+        },
+      });
+    }
+    if (path === "/api/admin/clients") {
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            items: createdClient
+              ? [
+                  {
+                    id: clientId,
+                    name: "New Client",
+                    email: "client@example.test",
+                    campaigns: createdDraft
+                      ? [
+                          {
+                            id: draftId,
+                            name: "Client draft",
+                            brand: "New brand",
+                            description: "Registration in progress",
+                            targetArea: "Hyderabad",
+                            startDate: "1970-01-01T00:00:00Z",
+                            endDate: "1970-01-01T00:00:00Z",
+                            submittedAt: "2026-12-01T00:00:00Z",
+                            targetPlays: 0,
+                            actualPlays: 0,
+                            assignedCabs: 0,
+                            approvalAmount: 0,
+                            paidAmount: 0,
+                            status: "Draft",
+                            rejectionReason: null,
+                            videoUrl: null,
+                            imageUrl: null,
+                          },
+                        ]
+                      : [],
+                  },
+                ]
+              : [],
+            total: createdClient ? 1 : 0,
+          },
+        },
+      });
+    }
+    return route.fulfill({
+      status: 404,
+      json: { message: "Not available in this test" },
+    });
+  });
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      "adrover-demo-admin-session",
+      JSON.stringify({
+        email: "admin@example.test",
+        accessToken: "test-superadmin-token",
+      }),
+    );
+  });
+  await page.goto("admin.html?section=clients");
+  await page.locator("summary").filter({ hasText: "Create client" }).click();
+  const clientForm = page.getByRole("form", { name: "Create client" });
+  await clientForm.getByLabel("Full name").fill("New Client");
+  await clientForm.getByLabel("Email").fill("client@example.test");
+  await clientForm.getByLabel("Phone").fill("919000000003");
+  await clientForm.getByLabel("Initial password").fill("StrongPass1!");
+  await clientForm.getByRole("button", { name: "Create client" }).click();
+  await expect(clientForm.getByRole("alert")).toContainText("already exists");
+  await expect(page.locator(".admin-success")).toHaveCount(0);
+  await clientForm.getByRole("button", { name: "Create client" }).click();
+  await expect(page.locator(".admin-success")).toContainText(
+    "Client account created",
+  );
+  await expect(clientForm.getByLabel("Initial password")).toHaveValue("");
+  await page.getByRole("link", { name: "View client" }).click();
+  await page.locator("summary").filter({ hasText: "Create client ad" }).click();
+  const draftForm = page.getByRole("form", { name: "Create client ad" });
+  await draftForm.getByLabel("Advertisement name").fill("Client draft");
+  await draftForm.getByLabel("Brand").fill("New brand");
+  await draftForm.getByLabel("Target area").fill("Hyderabad");
+  await draftForm.getByLabel("Estimated video duration").fill("15");
+  await draftForm.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.locator(".admin-success")).toContainText(
+    "Campaign draft created",
+  );
+  await expect(page.locator(".admin-table")).toContainText("Client draft");
+  expect(draftBody).toEqual({
+    name: "Client draft",
+    brand: "New brand",
+    targetArea: "Hyderabad",
+    videoDurationSeconds: 15,
+  });
+
+  await page.goto("admin.html");
+  await page.locator("summary").filter({ hasText: "Create admin" }).click();
+  const adminForm = page.getByRole("form", { name: "Create admin" });
+  await adminForm.getByLabel("Full name").fill("New Admin");
+  await adminForm.getByLabel("Email").fill("admin2@example.test");
+  await adminForm.getByLabel("Phone").fill("919000000005");
+  await adminForm.getByLabel("Initial password").fill("StrongPass1!");
+  await adminForm.getByRole("button", { name: "Create admin" }).click();
+  await expect(page.locator(".admin-success")).toContainText(
+    "Admin account created",
+  );
+  await expect(adminForm.getByLabel("Initial password")).toHaveValue("");
+  expect(accounts).toMatchObject([
+    { role: "Client", email: "client@example.test" },
+    { role: "SuperAdmin", email: "admin2@example.test" },
+  ]);
 });
 
 test("a demo enquiry is visible to admin without changing draft downloads", async ({

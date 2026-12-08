@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import type { ClientCampaign } from "../lib/campaignModel";
 import {
   getCampaignRefunds,
@@ -21,6 +21,7 @@ export function CampaignRejection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const rejected =
     ad.status === "Rejected" || data?.advertisementStatus === "Rejected";
   const canRetry = data?.refunds.some(
@@ -49,6 +50,7 @@ export function CampaignRejection({
         "Advertisement rejected. Check each refund status below; pending refunds are not yet completed.",
       );
       setConfirmed(false);
+      dialogRef.current?.close();
       refresh();
       onChanged();
     } catch (failure) {
@@ -58,7 +60,6 @@ export function CampaignRejection({
           : "The outcome is unconfirmed. Refresh before retrying.",
       );
       refresh();
-      onChanged();
     } finally {
       setBusy(false);
     }
@@ -137,6 +138,36 @@ export function CampaignRejection({
         Refresh refund status
       </button>
       {((canReject && !rejected) || (rejected && canRetry)) && (
+        <button
+          type="button"
+          className="button small admin-reject-button"
+          disabled={busy || loading || Boolean(loadError)}
+          onClick={() => dialogRef.current?.showModal()}
+        >
+          {rejected ? "Retry original refund" : "Reject campaign"}
+        </button>
+      )}
+      {ad.rejectionReason && <p>Reason: {ad.rejectionReason}</p>}
+      {notice && <p role="status">{notice}</p>}
+      <dialog
+        ref={dialogRef}
+        className="admin-rejection-dialog"
+        aria-labelledby="rejection-dialog-title"
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
+        }}
+        onClose={() => {
+          setConfirmed(false);
+          setError("");
+        }}
+      >
+        <h2 id="rejection-dialog-title">
+          {rejected ? "Retry original refund" : "Reject campaign"}
+        </h2>
+        <p>
+          {ad.name}: captured payments will be submitted for a full refund to
+          their original payment method. Refund processing is not immediate.
+        </p>
         <form onSubmit={submit}>
           <fieldset disabled={busy || loading || Boolean(loadError)}>
             <div className="field">
@@ -162,23 +193,40 @@ export function CampaignRejection({
                 payment to its original payment method.
               </span>
             </label>
-            <button type="submit" className="button yellow small">
-              {busy
-                ? "Processing..."
-                : rejected
-                  ? "Retry original refund"
-                  : "Reject & refund"}
-            </button>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="admin-rejection-actions">
+              <button
+                type="submit"
+                className="button small admin-reject-button"
+                disabled={rejected && !canRetry}
+              >
+                {busy
+                  ? "Processing..."
+                  : rejected
+                    ? "Retry original refund"
+                    : "Reject & refund"}
+              </button>
+            </div>
           </fieldset>
+          <button
+            type="button"
+            className="button ghost small admin-rejection-cancel"
+            disabled={busy}
+            onClick={() => dialogRef.current?.close()}
+          >
+            Cancel
+          </button>
         </form>
-      )}
-      {ad.rejectionReason && <p>Reason: {ad.rejectionReason}</p>}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && <p role="status">{notice}</p>}
+        {loadError && (
+          <p className="error" role="alert">
+            {loadError} Close this dialog and refresh the refund status.
+          </p>
+        )}
+      </dialog>
     </section>
   );
 }

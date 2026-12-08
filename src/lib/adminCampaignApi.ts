@@ -1,9 +1,6 @@
 import { getAdminToken } from "./admin";
 
-const baseUrl = (
-  import.meta.env.VITE_API_BASE_URL ??
-  (import.meta.env.DEV ? "https://localhost:7100" : "")
-)
+const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? "https://localhost:7100")
   .trim()
   .replace(/\/$/, "");
 export const hasAdminCampaignApi = Boolean(baseUrl);

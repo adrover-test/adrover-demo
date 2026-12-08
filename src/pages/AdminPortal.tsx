@@ -25,6 +25,7 @@ import {
 import { PaginatedList } from "../components/PaginatedList";
 import { CampaignRejection } from "../components/CampaignRejection";
 import { CampaignApproval } from "../components/CampaignApproval";
+import { CreateAccount, CreateClientDraft } from "../components/AdminCreate";
 import { hasAdminCampaignApi } from "../lib/adminCampaignApi";
 import type { ClientCampaign } from "../lib/campaignModel";
 
@@ -287,7 +288,12 @@ export function AdminPortal() {
   const ad = liveAd ?? allAds.find((entry) => entry.id === id);
   const client = clients.find((entry) => entry.id === id);
   const cab = cabs.find((entry) => entry.id === id);
-  const pending = allAds.filter((entry) => entry.status === "Pending approval");
+  const pendingCount = hasAdminCampaignApi
+    ? apiClients
+      ? liveCampaigns.filter((entry) => entry.status === "Pending approval")
+          .length
+      : dashboardSummary?.adsAwaitingApproval
+    : allAds.filter((entry) => entry.status === "Pending approval").length;
   const title =
     section === "client"
       ? (client?.name ?? "Client not found")
@@ -378,8 +384,8 @@ export function AdminPortal() {
               aria-current={key === activeSection ? "page" : undefined}
             >
               {label}
-              {key === "approvals" && data && (
-                <span className="admin-nav-count">{pending.length}</span>
+              {key === "approvals" && pendingCount !== undefined && (
+                <span className="admin-nav-count">{pendingCount}</span>
               )}
             </a>
           ))}
@@ -534,6 +540,17 @@ export function AdminPortal() {
                   <AdminCharts />
                 </section>
                 <section className="dashboard-panel admin-section">
+                  <h2>Admin accounts</h2>
+                  <CreateAccount
+                    role="SuperAdmin"
+                    onCreated={() =>
+                      setStatus(
+                        "Admin account created. Share the initial password securely.",
+                      )
+                    }
+                  />
+                </section>
+                <section className="dashboard-panel admin-section">
                   <h2>From enquiry to campaign</h2>
                   <ol className="admin-workflow">
                     <li>Review client requirements</li>
@@ -562,6 +579,16 @@ export function AdminPortal() {
             )}
             {section === "clients" && (
               <section className="dashboard-panel" aria-label="Clients">
+                <CreateAccount
+                  role="Client"
+                  onCreated={() => {
+                    setStatus(
+                      "Client account created. Share the initial password securely.",
+                    );
+                    setSearch("");
+                    refreshClients();
+                  }}
+                />
                 {clientsLoading && (
                   <p role="status">Loading clients from the backend...</p>
                 )}
@@ -678,6 +705,15 @@ export function AdminPortal() {
                   </section>
                   <section className="dashboard-panel admin-section">
                     <h2>Client advertisements</h2>
+                    <CreateClientDraft
+                      clientId={client.id}
+                      onCreated={() => {
+                        setStatus(
+                          "Campaign draft created for the client to complete.",
+                        );
+                        refreshClients();
+                      }}
+                    />
                     {adTable(
                       client.ads,
                       (client.reportedAdsCount ?? client.ads.length) > 0
@@ -1026,7 +1062,11 @@ export function AdminPortal() {
               <section className="dashboard-panel">
                 {hasAdminCampaignApi && (
                   <>
-                    <h2>Backend campaigns for rejection &amp; refunds</h2>
+                    <h2>Campaigns for review</h2>
+                    <p className="fine">
+                      Open a campaign to review its details, approve it, or
+                      reject it with a reason.
+                    </p>
                     {clientsLoading && (
                       <p role="status">Loading campaigns...</p>
                     )}
@@ -1094,8 +1134,32 @@ export function AdminPortal() {
                             <dd>{liveAd.area}</dd>
                           </div>
                           <div>
+                            <dt>Advertiser</dt>
+                            <dd>
+                              {clients.find((entry) =>
+                                entry.ads.some((item) => item.id === liveAd.id),
+                              )?.name ?? liveAd.brand}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Submitted</dt>
+                            <dd>{liveAd.submitted}</dd>
+                          </div>
+                          <div>
+                            <dt>Campaign period</dt>
+                            <dd>{liveAd.dates}</dd>
+                          </div>
+                          <div>
+                            <dt>Requested cabs</dt>
+                            <dd>{numberFormat.format(liveAd.cabs)}</dd>
+                          </div>
+                          <div>
                             <dt>Requested plays</dt>
                             <dd>{numberFormat.format(liveAd.target)}</dd>
+                          </div>
+                          <div>
+                            <dt>Delivered plays</dt>
+                            <dd>{numberFormat.format(liveAd.plays)}</dd>
                           </div>
                           <div>
                             <dt>Campaign amount</dt>
@@ -1118,9 +1182,16 @@ export function AdminPortal() {
                             </dd>
                           </div>
                         </dl>
-                        <p className="admin-campaign-description">
-                          {liveAd.note}
-                        </p>
+                        <div className="admin-campaign-description">
+                          <strong>Campaign description</strong>
+                          <p>{liveAd.note}</p>
+                          {(liveAd.hasVideo || liveAd.hasBanner) && (
+                            <p>
+                              Creative preview is not available in the admin
+                              portal.
+                            </p>
+                          )}
+                        </div>
                       </section>
                       {liveAd.status === "Pending approval" && (
                         <CampaignApproval

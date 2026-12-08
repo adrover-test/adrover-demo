@@ -3757,8 +3757,44 @@ footer {
 .admin-campaign-rejection {
   border-top: 4px solid #a93c35;
 }
+.admin-campaign-rejection > .admin-reject-button {
+  margin-left: 10px;
+}
+.button.admin-reject-button {
+  background: #a12e29;
+  color: #fff;
+}
+.button.admin-reject-button:hover {
+  background: #7e211d;
+}
+.admin-rejection-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 24px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--shadow-raised);
+}
+.admin-rejection-dialog::backdrop {
+  background: rgb(16 24 20 / 65%);
+}
+.admin-rejection-dialog h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.admin-rejection-dialog p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.admin-rejection-dialog p.error {
+  color: #a12e29;
+}
+.admin-rejection-cancel {
+  margin-top: 10px;
+}
 .admin-campaign-approval fieldset,
-.admin-campaign-rejection fieldset {
+.admin-rejection-dialog fieldset {
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -3792,6 +3828,9 @@ footer {
   }
   .admin-campaign-summary {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-campaign-rejection > .admin-reject-button {
+    margin: 10px 0 0;
   }
   .admin-page .dashboard-sidebar {
     min-height: auto;
@@ -5881,17 +5920,54 @@ footer {
   font-size: 14px;
 }
 .registration-plan-selection {
-  display: grid;
-  gap: 12px;
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 10px 16px 16px;
+  border: 1px solid #cddfc8;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f3f8ef, #fbfcf8);
 }
 .registration-plan-selection legend {
-  margin-bottom: 10px;
-  font-size: 13px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--white);
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.registration-plan-selection legend::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--yellow);
+  vertical-align: 1px;
+}
+.registration-plan-intro {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.registration-plan-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+.registration-creative-fields .registration-plan-fields .field label {
+  margin-bottom: 7px;
+  line-height: 1.4;
+}
+.registration-creative-fields .registration-plan-fields .field input {
+  border-color: #cddfc8;
+  background: var(--white);
+  font-weight: 700;
+}
+.registration-plan-selection > .error {
+  margin: 10px 0 0;
 }
 .registration-live-preview {
   min-width: 0;
