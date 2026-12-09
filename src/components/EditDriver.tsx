@@ -5,7 +5,7 @@ import { saveDriverUpdate } from "../lib/driverAdminApi";
 
 /**
  * Edit form for an existing driver. All details, including the screen ID, can
- * be changed. The stored password can never be viewed; it can only be
+ * be changed. The stored passkey can never be viewed; it can only be
  * regenerated here, and the new one is visible once until it is saved.
  */
 export function EditDriver({
@@ -19,19 +19,16 @@ export function EditDriver({
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const [newPassword, setNewPassword] = useState("");
-  const [needsPasswordRegeneration, setNeedsPasswordRegeneration] =
-    useState(false);
 
   function generate(form: HTMLFormElement | null) {
     try {
       setNewPassword(generatePasswordForForm(form));
-      setNeedsPasswordRegeneration(false);
       setError("");
     } catch (failure) {
       setError(
         failure instanceof Error
           ? failure.message
-          : "Could not generate a password.",
+          : "Could not generate a passkey.",
       );
     }
   }
@@ -42,10 +39,6 @@ export function EditDriver({
     setSaved("");
     setBusy(true);
     try {
-      if (needsPasswordRegeneration)
-        throw new Error(
-          "Driver details changed. Generate a new password before saving.",
-        );
       const status = values.get("status");
       if (
         status !== "Available" &&
@@ -68,11 +61,10 @@ export function EditDriver({
         newPassword || undefined,
       );
       setNewPassword("");
-      setNeedsPasswordRegeneration(false);
       setError("");
       setSaved(
         newPassword
-          ? "Driver updated. The regenerated password is now stored as a hash and cannot be viewed again."
+          ? "Driver updated. The regenerated passkey is now stored as a hash and cannot be viewed again."
           : "Driver details updated.",
       );
       onSaved();
@@ -92,8 +84,8 @@ export function EditDriver({
       <summary>Edit driver</summary>
       <form aria-label="Edit driver" onSubmit={submit}>
         <p className="fine">
-          Update driver, vehicle and screen details. Passwords are stored as
-          hashes; regenerate one below if the driver needs a new password.
+          Update driver, vehicle and screen details. Passkeys are stored as
+          hashes; regenerate one below if the driver needs a new passkey.
         </p>
         <div className="fields">
           {(
@@ -115,15 +107,9 @@ export function EditDriver({
                 type={type}
                 defaultValue={value}
                 onChange={() => {
-                  if (
-                    newPassword &&
-                    ["driver", "car", "phone"].includes(name)
-                  ) {
+                  if (newPassword && ["driver", "car", "phone"].includes(name)) {
                     setNewPassword("");
-                    setNeedsPasswordRegeneration(true);
-                    setError(
-                      "Driver details changed. Generate a new password.",
-                    );
+                    setError("Driver details changed. Generate a new passkey.");
                   }
                 }}
                 placeholder={name === "screenId" ? "SCR-0001" : undefined}
@@ -161,17 +147,17 @@ export function EditDriver({
             />
           ) : (
             <div className="field">
-              <span>Driver password</span>
+              <span>Driver passkey</span>
               <button
                 id="edit-regenerate-password"
                 className="button ghost small"
                 type="button"
                 onClick={(event) => generate(event.currentTarget.form)}
               >
-                Regenerate password
+                Regenerate passkey
               </button>
               <p className="fine">
-                The current password cannot be viewed. Regenerating replaces it
+                The current passkey cannot be viewed. Regenerating replaces it
                 when you save.
               </p>
             </div>

@@ -932,7 +932,7 @@ export function AdminPortal() {
                         <thead>
                           <tr>
                             {[
-                              "Driver / cab ID",
+                              "Driver",
                               "Car number / model",
                               "Contact details",
                               "Service area",
@@ -951,7 +951,6 @@ export function AdminPortal() {
                             <tr key={cab.id}>
                               <th scope="row">
                                 <strong>{cab.driver}</strong>
-                                <span>{cab.id}</span>
                               </th>
                               <td>
                                 <strong>{cab.car}</strong>

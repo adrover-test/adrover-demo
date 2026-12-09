@@ -30,12 +30,12 @@ export function GeneratedPassword({
   const [copyError, setCopyError] = useState("");
   return (
     <div className="field">
-      <label htmlFor={`${label}-generated-password`}>Driver password *</label>
+      <label htmlFor={`${label}-generated-password`}>Driver passkey *</label>
       <input
         id={`${label}-generated-password`}
         type="text"
         value={password}
-        placeholder="Use Generate password"
+        placeholder="Use Generate passkey"
         readOnly
         autoComplete="off"
         aria-describedby={`${label}-password-hint`}
@@ -50,7 +50,7 @@ export function GeneratedPassword({
             setCopyError("");
           }}
         >
-          {password ? "Regenerate" : "Generate password"}
+          {password ? "Regenerate passkey" : "Generate passkey"}
         </button>
         {password && (
           <button
@@ -59,7 +59,7 @@ export function GeneratedPassword({
             onClick={() => {
               if (!navigator.clipboard) {
                 setCopyError(
-                  "Copy is unavailable. Select the password to copy it.",
+                  "Copy is unavailable. Select the passkey to copy it.",
                 );
                 return;
               }
@@ -70,7 +70,7 @@ export function GeneratedPassword({
                 },
                 () =>
                   setCopyError(
-                    "Could not copy. Select the password to copy it.",
+                    "Could not copy. Select the passkey to copy it.",
                   ),
               );
             }}
@@ -85,9 +85,9 @@ export function GeneratedPassword({
         </p>
       )}
       <p className="fine" id={`${label}-password-hint`}>
-        Uses parts of the name, vehicle number and phone number plus random
-        characters. Share it with the driver now. It is saved as a one-way hash
-        and cannot be viewed after saving — only regenerated.
+        Generates a random 4-digit passkey. Share it with the driver now. It is
+        saved as a one-way hash and cannot be viewed after saving — only
+        regenerated.
       </p>
     </div>
   );
@@ -107,7 +107,7 @@ export function CreateDriver({ onCreated }: { onCreated: () => void }) {
       setError(
         failure instanceof Error
           ? failure.message
-          : "Could not generate a password.",
+          : "Could not generate a passkey.",
       );
     }
   }
@@ -127,7 +127,7 @@ export function CreateDriver({ onCreated }: { onCreated: () => void }) {
       )
         throw new Error("Choose a valid driver availability.");
       if (!password)
-        throw new Error("Generate a driver password before saving.");
+        throw new Error("Generate a driver passkey before saving.");
       await saveNewDriver(
         {
           driver: String(values.get("driver") ?? ""),

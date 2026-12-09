@@ -14,31 +14,14 @@ const baseUrl = (
   .replace(/\/$/, "");
 const driversRoot = "/api/v1/drivers";
 
-export function generateDriverPassword(details: {
+export function generateDriverPassword(_details: {
   name: string;
   car: string;
   phone: string;
 }): string {
-  const name = (details.name.normalize("NFKC").match(/[\p{L}\p{N}]/gu) ?? [])
-    .slice(0, 2)
-    .join("");
-  const car = details.car.toUpperCase().replace(/[\s-]/g, "");
-  const phone = details.phone.replace(/\D/g, "");
-  if (!name || !/^[A-Z0-9]{6,15}$/.test(car))
-    throw new Error(
-      "Enter the driver name and a valid vehicle number before generating a password.",
-    );
-  if (!/^(?:91|0)?[6-9]\d{9}$/.test(phone))
-    throw new Error(
-      "Enter a valid 10-digit driver mobile number before generating a password.",
-    );
-
-  // The personal details are predictable; security comes from ten random base-32 characters.
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const random = new Uint8Array(10);
+  const random = new Uint16Array(1);
   crypto.getRandomValues(random);
-  const suffix = Array.from(random, (value) => alphabet[value & 31]).join("");
-  return `${name}${car.slice(-3)}${phone.slice(-2)}-${suffix}`;
+  return String(random[0] % 10000).padStart(4, "0");
 }
 
 type BackendDriver = {
