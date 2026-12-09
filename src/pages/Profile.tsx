@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PortalSidebar } from "../components/PortalSidebar";
+import { ClientAccessPassword } from "../components/ClientAccessPassword";
+import { getClientAccess } from "../lib/clientAccess";
 import {
   getClientProfile,
   updateClientProfile,
@@ -211,6 +213,14 @@ export function Profile() {
                       <dt>Phone number</dt>
                       <dd>{profile.phone || "Not provided"}</dd>
                     </div>
+                    <div className="profile-detail">
+                      <dt>Business / brand</dt>
+                      <dd>{profile.businessName || "Not provided"}</dd>
+                    </div>
+                    <div className="profile-detail">
+                      <dt>Preferred service area</dt>
+                      <dd>{profile.preferredServiceArea || "Not provided"}</dd>
+                    </div>
                   </dl>
                 )}
                 <p className="error" role="alert">
@@ -222,6 +232,7 @@ export function Profile() {
               </section>
             </div>
 
+            {getClientAccess() && <ClientAccessPassword />}
             <section className="profile-help-card">
               <span aria-hidden="true" className="profile-help-mark">
                 ?

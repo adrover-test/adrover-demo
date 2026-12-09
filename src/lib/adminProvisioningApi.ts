@@ -10,20 +10,14 @@ type Account = {
   phone: string;
   password: string;
   role: "Client" | "SuperAdmin";
-};
-
-type Draft = {
-  name: string;
-  brand: string;
-  targetArea: string;
-  videoDurationSeconds: number;
+  businessName?: string;
+  preferredServiceArea?: string;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-
-async function post(path: string, payload: Account | Draft): Promise<unknown> {
+async function post(path: string, payload: Account): Promise<unknown> {
   if (!baseUrl)
     throw new Error("Connect the backend to create accounts and campaigns.");
   const token = getAdminToken();
@@ -84,25 +78,5 @@ export async function createAdminAccount(details: Account): Promise<void> {
   )
     throw new Error(
       "Account creation was not confirmed. Check the directory before trying again.",
-    );
-}
-
-export async function createClientDraft(
-  clientId: string,
-  details: Draft,
-): Promise<void> {
-  const result = await post(
-    `clients/${encodeURIComponent(clientId)}/advertisements/drafts`,
-    details,
-  );
-  if (
-    !isRecord(result) ||
-    typeof result.id !== "string" ||
-    !result.id ||
-    result.clientId !== clientId ||
-    result.status !== "Draft"
-  )
-    throw new Error(
-      "Draft creation was not confirmed. Check the client's advertisements before trying again.",
     );
 }

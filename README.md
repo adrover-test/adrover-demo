@@ -108,16 +108,29 @@ in the same form reuses its request ID to prevent duplicate sends.
 
 The admin overview shows client, enquiry, cab and pending-ad counts.
 SuperAdmins can create another SuperAdmin from the overview, create clients on
-the Clients page, and create an unpaid campaign draft from a client detail page.
+the Clients page, and open a client account from its detail page using their own
+admin password. Client access opens in a separate tab for up to 15 minutes; the
+banner identifies the client and offers an explicit end-session action. The admin
+can create the client's campaign and upload its creative. At payment, the admin
+can record cash already received or generate a Razorpay payment link that is
+saved and emailed to the client. A saved link can be reopened and its payment
+status refreshed; an unconfirmed email can be retried using the same link.
+SMTP acceptance does not guarantee delivery, and retrying an unconfirmed email
+may send it more than once.
+Client creation also captures business/brand and preferred service area.
+Client access and attempted changes are audited; changing the client's password
+requires the admin password again and revokes existing client refresh tokens.
 New SuperAdmins have full admin permissions. The creating admin must securely
-share the initial password; no invitation is sent. The client must upload the
-creative, confirm the campaign plan and complete payment. These actions require
-the updated backend and are not available in browser-local demo mode.
+share the initial password; no invitation is sent. These actions require the
+updated backend and its client-access migration, and are not available in
+browser-local demo mode.
 In **Ad approvals**, open a backend campaign to review its details and approve
 or reject it. Admin creative previews are not available. The **Reject campaign**
 button opens a confirmation dialog for the reason and refund acknowledgement.
-Rejecting a paid, not-yet-started campaign requests a full
-Razorpay refund for each captured payment; unpaid campaigns need no refund.
+Rejecting a paid, not-yet-started campaign requests a full Razorpay refund for
+each captured online payment; unpaid campaigns need no refund. Cash-paid
+campaigns cannot be rejected until the cash is returned outside the system and
+a SuperAdmin records the manual refund with a reference.
 Enter a reason and confirm before submitting. View the campaign again to refresh
 refund status; `Pending` is not yet processed, and `Unknown` must not be retried
 outside the original action. Repeating the same rejection uses the same Razorpay

@@ -25,7 +25,7 @@ import {
 import { PaginatedList } from "../components/PaginatedList";
 import { CampaignRejection } from "../components/CampaignRejection";
 import { CampaignApproval } from "../components/CampaignApproval";
-import { CreateAccount, CreateClientDraft } from "../components/AdminCreate";
+import { CreateAccount, OpenClientAccount } from "../components/AdminCreate";
 import { hasAdminCampaignApi } from "../lib/adminCampaignApi";
 import type { ClientCampaign } from "../lib/campaignModel";
 
@@ -705,15 +705,7 @@ export function AdminPortal() {
                   </section>
                   <section className="dashboard-panel admin-section">
                     <h2>Client advertisements</h2>
-                    <CreateClientDraft
-                      clientId={client.id}
-                      onCreated={() => {
-                        setStatus(
-                          "Campaign draft created for the client to complete.",
-                        );
-                        refreshClients();
-                      }}
-                    />
+                    <OpenClientAccount clientId={client.id} />
                     {adTable(
                       client.ads,
                       (client.reportedAdsCount ?? client.ads.length) > 0

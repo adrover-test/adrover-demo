@@ -9,8 +9,11 @@ import {
   uploadAdvertisementImage,
 } from "../lib/advertisementApi";
 import { payForCampaign } from "../lib/campaignPaymentApi";
-import { dailyPlaysStep, isValidDailyPlays } from "../lib/campaign";
+import { dailyPlaysStep, isValidDailyPlays, tomorrowInIndia } from "../lib/campaign";
 import { getDashboardDraftUrl, getDemoEmail, getSavedProfile } from "../lib/portal";
+import { getClientAccess } from "../lib/clientAccess";
+import { AdminCampaignPayment } from "../components/AdminCampaignPayment";
+import { getClientProfile } from "../lib/clientAccountApi";
 
 type PendingCampaign = {
   id: string;
@@ -86,6 +89,9 @@ function getCreateAdSavedProfile() {
 }
 
 export function CreateAd() {
+  const clientAccess = getClientAccess();
+  const [brand, setBrand] = useState(() => clientAccess ? "" : getCreateAdDefaults().brand);
+  const [targetArea, setTargetArea] = useState(() => clientAccess ? "" : getCreateAdDefaults().targetArea);
   const [details, setDetails] = useState(initialDetails);
   const [plan, setPlan] = useState(initialPlan);
   const [banner, setBanner] = useState<File | null>(null);
@@ -96,6 +102,7 @@ export function CreateAd() {
   const [pendingCampaign, setPendingCampaign] =
     useState<PendingCampaign | null>(null);
   const [completedCampaignId, setCompletedCampaignId] = useState("");
+  const [adminCampaignDetails, setAdminCampaignDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [status, setStatus] = useState("");
@@ -108,7 +115,7 @@ export function CreateAd() {
     typeof window === "undefined" ? "" : window.location.hash.toLowerCase(),
   );
   const pendingKey = `adrover-pending-video:${getDemoEmail()}`;
-  const defaults = getCreateAdDefaults();
+  const adminCampaignKey = `adrover-admin-campaign:${getDemoEmail()}`;
   const savedProfile = getCreateAdSavedProfile();
   const assignedCabs = Number.parseInt(plan.assignedCabs, 10);
   const playsPerDay = Number.parseInt(plan.playsPerDay, 10);
@@ -120,6 +127,27 @@ export function CreateAd() {
   const estimatedAmount = estimatedPlays * playRate;
 
   useEffect(() => {
+    if (!clientAccess) return;
+    let active = true;
+    getClientProfile().then((profile) => {
+      if (!active) return;
+      setBrand((value) => value || profile.businessName || "");
+      setTargetArea((value) => value || profile.preferredServiceArea || "");
+    }).catch(() => {
+      if (active) setStatus("Client profile could not be loaded. Enter campaign details manually.");
+    });
+    return () => { active = false; };
+  }, [clientAccess?.email]);
+
+  useEffect(() => {
+    if (clientAccess) {
+      const savedId = sessionStorage.getItem(adminCampaignKey);
+      if (savedId) {
+        sessionStorage.removeItem(adminCampaignKey);
+        window.location.replace(`view-ad.html?id=${encodeURIComponent(savedId)}`);
+      }
+      return;
+    }
     try {
       const stored = sessionStorage.getItem(pendingKey);
       if (!stored) return;
@@ -179,7 +207,7 @@ export function CreateAd() {
           : "Unable to read pending campaign details. Contact support before creating another campaign.",
       );
     }
-  }, [pendingKey]);
+  }, [pendingKey, adminCampaignKey, clientAccess?.email]);
 
   useEffect(() => {
     if (!banner) {
@@ -386,7 +414,9 @@ export function CreateAd() {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   tomorrow.setHours(0, 0, 0, 0);
-  const minReviewStartDate = tomorrow.toISOString().split("T")[0];
+  const minReviewStartDate = clientAccess
+    ? tomorrowInIndia()
+    : tomorrow.toISOString().split("T")[0];
 
   function openCreatePage() {
     window.location.hash = "";
@@ -423,7 +453,7 @@ export function CreateAd() {
 
     const requestedStartDate = new Date(reviewStartDate);
     requestedStartDate.setHours(0, 0, 0, 0);
-    if (requestedStartDate < tomorrow) {
+    if (clientAccess ? reviewStartDate < minReviewStartDate : requestedStartDate < tomorrow) {
       setReviewError("Requested campaign start date must be from tomorrow onward.");
       return;
     }
@@ -501,6 +531,53 @@ export function CreateAd() {
 
     setBusy(true);
     setError("");
+    if (clientAccess) {
+      let campaignId = completedCampaignId;
+      try {
+        const startDate = String(data.get("startDate") ?? "");
+        if (!startDate || startDate < minReviewStartDate)
+          throw new Error("Choose a start date from tomorrow onward.");
+        if (!Number.isInteger(assignedCabs) || ![10, 20, 30].includes(assignedCabs) ||
+            !isValidDailyPlays(plan.playsPerDay) || !Number.isInteger(durationDays) ||
+            durationDays < 7 || durationDays > 3650 || !Number.isSafeInteger(estimatedPlays))
+          throw new Error("Enter a valid campaign plan.");
+        const savedDetails = JSON.stringify({ name, brand, description, targetArea,
+          startDate, assignedCabs, durationDays, playsPerDay });
+        if (campaignId && adminCampaignDetails !== savedDetails)
+          throw new Error("Campaign details are already saved. Restore them or continue from My advertisements.");
+        if (!campaignId) {
+          const end = new Date(`${startDate}T00:00:00Z`);
+          end.setUTCDate(end.getUTCDate() + durationDays - 1);
+          const created = await createAdvertisement({
+            name, brand, description, targetArea,
+            videoDurationSeconds: videoDuration && videoDuration > 0 ? videoDuration : 30,
+            startDate: `${startDate}T00:00:00`,
+            endDate: `${end.toISOString().slice(0, 10)}T00:00:00`,
+            targetPlays: estimatedPlays, assignedCabs,
+            approvalAmount: Number(estimatedAmount.toFixed(2)),
+          });
+          campaignId = created.id;
+          setAdminCampaignDetails(savedDetails);
+          setCompletedCampaignId(campaignId);
+          sessionStorage.setItem(adminCampaignKey, campaignId);
+        }
+        await uploadAdvertisementVideo(campaignId, videoFile);
+        await uploadAdvertisementImage(campaignId, banner);
+        setReviewDetails({ name, brand, description, targetArea });
+        setReviewStartDate(startDate);
+        setStatus("Campaign and creative saved for this client.");
+        window.location.hash = "review";
+        setRouteHash("#review");
+      } catch (failure) {
+        const message = failure instanceof Error ? failure.message : "Could not save the campaign.";
+        setError(campaignId
+          ? `${message} The campaign is already saved. Retry the upload or open My advertisements to continue.`
+          : `${message} Check My advertisements before retrying if the result is uncertain.`);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const createFreshDraft = async () => {
         const start = new Date(tomorrow);
@@ -635,6 +712,7 @@ export function CreateAd() {
                 type="date"
                 min={minReviewStartDate}
                 value={reviewStartDate}
+                disabled={Boolean(clientAccess)}
                 onChange={(event) => {
                   setReviewStartDate(event.target.value);
                   if (reviewError) setReviewError("");
@@ -656,19 +734,27 @@ export function CreateAd() {
                 }}
               />
               <span>
-                I agree to the campaign plan and payment terms. My draft and
-                files are already saved. Continuing does not charge me.
-                Scheduling and approval require confirmation.
+                {clientAccess
+                  ? "I confirm the client's campaign plan and payment terms. Scheduling and approval require confirmation."
+                  : "I agree to the campaign plan and payment terms. My draft and files are already saved. Continuing does not charge me. Scheduling and approval require confirmation."}
               </span>
             </label>
             <p className="create-ad-error" role="alert">
               {reviewError}
             </p>
+            {clientAccess && completedCampaignId && (
+              <AdminCampaignPayment
+                id={completedCampaignId}
+                amount={Number(estimatedAmount.toFixed(2))}
+                disabled={!reviewConsent}
+                onRecorded={() => sessionStorage.removeItem(adminCampaignKey)}
+              />
+            )}
             <div className="registration-actions">
               <button className="button ghost" type="button" onClick={openCreatePage}>
                 Back
               </button>
-              <button
+              {!clientAccess && <button
                 className="button yellow"
                 type="button"
                 disabled={busy}
@@ -677,7 +763,7 @@ export function CreateAd() {
                 }}
               >
                 {busy ? "Saving details and uploads..." : "Check payment/continue"}
-              </button>
+              </button>}
             </div>
           </div>
         </div>
@@ -739,7 +825,14 @@ export function CreateAd() {
           <form
             className="dashboard-panel create-ad-form"
             id="ad-details-form"
-            onSubmit={createCampaign}
+            onSubmit={(event) => {
+              if (clientAccess) {
+                event.preventDefault();
+                void continueToReview();
+              } else {
+                void createCampaign(event);
+              }
+            }}
           >
             <div className="dashboard-panel-heading">
               <div>
@@ -773,7 +866,8 @@ export function CreateAd() {
                 <label htmlFor="ad-brand">Business / brand *</label>
                 <input
                   autoComplete="organization"
-                  defaultValue={defaults.brand}
+                  value={brand}
+                  onChange={(event) => setBrand(event.target.value)}
                   disabled={Boolean(pendingCampaign)}
                   id="ad-brand"
                   maxLength={255}
@@ -797,7 +891,8 @@ export function CreateAd() {
               <div className="field full">
                 <label htmlFor="target-area">Preferred service area *</label>
                 <input
-                  defaultValue={defaults.targetArea}
+                  value={targetArea}
+                  onChange={(event) => setTargetArea(event.target.value)}
                   disabled={Boolean(pendingCampaign)}
                   id="target-area"
                   maxLength={500}
@@ -812,6 +907,7 @@ export function CreateAd() {
                   disabled={Boolean(pendingCampaign)}
                   id="start-date"
                   name="startDate"
+                  min={clientAccess ? minReviewStartDate : undefined}
                   required
                   type="date"
                 />

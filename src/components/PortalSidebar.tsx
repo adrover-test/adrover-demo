@@ -1,4 +1,5 @@
 import { endDemoSession } from "../lib/portal";
+import { getClientAccess } from "../lib/clientAccess";
 
 type PortalPage =
   "dashboard" | "advertisements" | "payments" | "profile" | "create";
@@ -73,14 +74,14 @@ export function PortalSidebar({
           <small>Campaign workspace</small>
         </span>
       </div>
-      <a
+      {!getClientAccess() && <a
         className="dashboard-logout"
         href="login.html?signedOut=1"
         onClick={endDemoSession}
       >
         <span aria-hidden="true">↪</span>
         Sign out
-      </a>
+      </a>}
     </aside>
   );
 }
